@@ -5,6 +5,7 @@
   const powerLabel = document.getElementById('simPowerLabel');
   const stateLine = document.getElementById('simStateLine');
   const noteCard = document.getElementById('simNoteText');
+  const noteBadge = document.getElementById('simNoteBadge');
   const modeBtns = [...document.querySelectorAll('.n-mode-btn')];
   const platBtns = [...document.querySelectorAll('.n-win__switch button')];
   const rows = [
@@ -46,6 +47,11 @@
     noteCard.textContent = connected
       ? info.note
       : 'Şu an kapalı. Düğmeye bastığında engeller tek dokunuşla açılır.';
+
+    if (noteBadge) {
+      noteBadge.textContent = connected ? 'Açık' : 'Kapalı';
+      noteBadge.className = connected ? 'n-chip' : 'n-chip n-chip--off';
+    }
 
     const vals = connected
       ? ['Açık', 'Açık', info.ping]

@@ -326,8 +326,10 @@
   border-radius: var(--r-lg);
 }
 
-.diagram-panel .dg {
-  height: var(--p-h);
+@media (max-width: 639px) {
+  .diagram-panel {
+    --p-h: 360px;
+  }
 }
 
 /* Bölüm 2 içindeki liste satırları */
@@ -399,6 +401,7 @@
 .dl-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--s-5);
   padding: var(--s-6);
   border-radius: var(--r-lg);
@@ -439,6 +442,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
+  max-width: 100%;
   gap: var(--s-3);
   padding: 10px 12px;
   border-radius: var(--r-sm);
@@ -447,6 +452,8 @@
 }
 
 .dl-hash code {
+  flex: 1 1 0;
+  min-width: 0;
   font: 400 12px/1.2 var(--font-mono);
   color: var(--muted);
   overflow: hidden;
@@ -472,6 +479,12 @@
 
 @media (max-width: 1023px) {
   .dl-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 639px) {
+  .dl-card { padding: var(--s-5); }
+  .dl-card .btn-row { display: grid; grid-template-columns: 1fr; }
+  .dl-card .btn { width: 100%; justify-content: center; }
 }
 
 /* Açık kaynak projeler (6 kart) */
