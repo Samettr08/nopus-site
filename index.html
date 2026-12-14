@@ -1,531 +1,434 @@
 <!doctype html>
-<html lang="tr" data-type="software" data-radius="soft" data-buttons="solid" data-motion>
+<html lang="tr" data-type="software" data-radius="soft" data-ground="sky" data-buttons="solid" data-motion>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Nopusbyedpi: Windows ve Android için DPI atlatma aracı — Nopus Development</title>
-<meta name="description" content="Harici DLL ve root gerektirmeden Windows 10/11 ve Android için taşınabilir DPI atlatma aracı ve Nopus Development açık kaynak yazılım projeleri." />
-<meta name="site-kind" content="software" />
-<meta name="page-type" content="software" />
-<meta name="theme-color" content="#070708" />
-<link rel="canonical" href="https://nopusdevelopment.com.tr/" />
-<link rel="icon" href="/favicon.ico" />
+<title>Nopusbyedpi: Discord ve Roblox için ücretsiz engel aşma aracı</title>
+<meta name="description" content="Discord, Roblox ve engelli siteleri tek dokunuşla açar. VPN gibi internetini yavaşlatmaz, bilgisayar ve Android telefonlarda ücretsiz çalışır." />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Nopusbyedpi v1.1.0 — Windows ve Android DPI Atlatma" />
-<meta property="og:description" content="Tek paket statik Windows EXE (1,55 MiB) ve root gerektirmeyen Android APK (893 KiB) sürümlerini indirin." />
+<meta property="og:title" content="Nopusbyedpi — Discord ve Roblox engel aşma aracı" />
+<meta property="og:description" content="Kurulum istemeyen Windows programı (1,55 MB) ve rootsuz Android uygulaması (901 KB)." />
 <meta property="og:image" content="https://nopusdevelopment.com.tr/assets/logo.png" />
 <meta name="twitter:card" content="summary" />
+<link rel="icon" href="/favicon.ico" />
+<meta name="theme-color" content="#ffffff" />
+<link rel="canonical" href="https://nopusdevelopment.com.tr/" />
+<meta name="site-kind" content="software" />
+<meta name="page-type" content="software" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/kit/system.css" />
+<link rel="stylesheet" href="/assets/kit/ui/cards.css" />
+<link rel="stylesheet" href="/assets/kit/motion/motion.css" />
+<link rel="stylesheet" href="/assets/kit/backgrounds/backgrounds.css" />
+<link rel="stylesheet" href="/assets/kit/layout/layout.css" />
+<link rel="stylesheet" href="/assets/kit/icons/icon.css" />
+<link rel="stylesheet" href="/assets/kit/diagrams/diagram.css" />
+<style>
+:root {
+  --p-bg: #ffffff;
+  --p-surface: #f4f4f4;
+  --p-ink: #111111;
+  --p-muted: #595959;
+  --p-accent: #1a4be0;
+  --p-accent-ink: #ffffff;
+  --p-action: #1a4be0;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #111111;
+  --p-inv-surface: #1b1b1d;
+  --p-inv-ink: #f4f4f4;
+  --p-inv-muted: #a8a8ad;
+  --p-inv-accent: #6e95ff;
+  --p-inv-accent-ink: #111111;
+  --p-inv-action: #ffffff;
+  --p-inv-action-ink: #111111;
+  --font-display: "Geist", system-ui, -apple-system, sans-serif;
+  --font-text: "Geist", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 1;
+}
+</style>
 <link rel="stylesheet" href="/styles.css" />
-<script>document.documentElement.classList.add('m-enter');setTimeout(function(){document.documentElement.classList.add('m-enter-done')},800);</script>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/kit/backgrounds/backgrounds.js"></script>
 </head>
 <body>
-<!-- type: software | rhythm: surface-pairs | buttons: solid | palette: monochrome obsidian -->
+<!-- type: software | deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm dark-band, buttons solid, palette white-link-blue, ground sky -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">İçeriğe geç</a>
     <a class="nav__logo" href="#top">
-      <img class="nav__mark" src="/assets/logo.png" width="26" height="26" alt="" />
-      <span>Nopus Development</span>
+      <img class="nav__logo-img" src="/assets/logo.png" width="24" height="24" alt="" />
+      <span>Nopus</span>
     </a>
     <nav class="nav__links" aria-label="Ana menü">
-      <a class="nav__link" href="#modlar">Modlar</a>
-      <a class="nav__link" href="#indirmeler">İndirmeler</a>
-      <a class="nav__link" href="#mimari">Mimari</a>
-      <a class="nav__link" href="#projeler">Projeler</a>
-      <a class="nav__link" href="#sorular">Sorular</a>
+      <div class="nav__item">
+        <a class="nav__link" href="#nasil-calisir">Nasıl Çalışır <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Nopusbyedpi</p>
+              <a href="#nasil-calisir">Hız düşürmez<span>VPN değildir, doğrudan bağlanır</span></a>
+              <a href="#modlar">Üç hazır ayar<span>Otomatik, Oyun veya Güçlü</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Kurulum</p>
+              <a href="#indirmeler">Windows indir<span>Kurulumsuz tek dosya</span></a>
+              <a href="#indirmeler">Android indir<span>Root olmadan tüm uygulamalar</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#indirmeler">
+              <div class="panel"><img class="frame__img" src="/assets/logo.png" alt="Nopusbyedpi logosu" /></div>
+              <span class="t-card">Sürüm 1.1.1 hazır</span>
+              <span class="t-small muted">Yeni düzeltilmiş Android ve Windows paketleri</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#modlar">Modlar</a></div>
+      <div class="nav__item"><a class="nav__link" href="#indirmeler">İndir</a></div>
+      <div class="nav__item"><a class="nav__link" href="#projeler">Projeler</a></div>
+      <div class="nav__item"><a class="nav__link" href="#sorular">Sorular</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="nav__link nav__gh" href="https://github.com/Samettr08" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn btn--primary" href="#indirmeler">Sürümü İndir</a>
-      <button class="nav__toggle" id="menuToggle" type="button" aria-expanded="false" aria-label="Menüyü aç">
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-          <path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-        </svg>
-      </button>
+      <a class="nav__link" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn--primary" href="#indirmeler">Sürümü İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
   </div>
 </header>
 
-<div class="mobile-sheet" id="mobileSheet" hidden>
-  <div class="mobile-sheet__inner">
-    <a href="#modlar">Modlar</a>
-    <a href="#indirmeler">İndirmeler</a>
-    <a href="#mimari">Mimari</a>
-    <a href="#projeler">Projeler</a>
-    <a href="#sorular">Sorular</a>
-    <a href="https://github.com/Samettr08" target="_blank" rel="noopener">GitHub / Samettr08</a>
-    <a class="btn btn--primary mobile-sheet__cta" href="#indirmeler">Sürümü İndir</a>
-  </div>
-</div>
-
 <main id="top">
   <!-- Ekran 1: Hero -->
-  <section class="hero" data-enter aria-labelledby="hero-title">
-    <div class="wrap hero__grid">
-      <div class="hero__copy">
-        <p class="hero__fact">v1.1.0 · Windows 1,55 MiB EXE · Android 893 KiB APK</p>
-        <h1 class="t-h1" id="hero-title">
-          <span class="m-line"><span>Windows ve Android için</span></span>
-          <span class="m-line"><span>DPI atlatma aracı</span></span>
-        </h1>
-        <p class="hero__lead">
-          Ek sürücü veya harici DLL yüklemeden TLS başlatma paketlerini böler, DNS zehirlenmesini paralel DoH yarışıyla aşar.
-        </p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">
-            Windows (.exe) İndir
-            <svg class="m-arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 2.5v8.5m0 0l-3.5-3.5M8 11l3.5-3.5M3 13.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </a>
-          <a class="btn btn--secondary" href="/downloads/nopusbyedpi-v1.1.0.apk" download="nopusbyedpi-v1.1.0.apk">
-            Android (.apk) İndir
-          </a>
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="hero__text span-5">
+          <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>v1.1.1 · Windows 1,55 MB ve Android 901 KB · Ücretsiz</p>
+          <h1 id="hero-h">Discord ve Roblox engel aşma aracı</h1>
+          <p class="hero__lead">Yasaklı siteleri ve oyunları tek tuşla açar. VPN gibi internetini başka ülkeye yönlendirip hızını düşürmez; indir, aç ve direkt kullan.</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">Windows'a İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="/downloads/nopusbyedpi-v1.1.1.apk" download="nopusbyedpi-v1.1.1.apk">Telefona İndir (.apk)</a>
+          </div>
+          <p class="hero__proof">Samettr08 ve guestiyy tarafından açık kaynak geliştirilir.</p>
         </div>
-        <div class="hero__meta">
-          <span>Geliştiriciler: <strong>Samettr08</strong> &amp; <strong>guestiyy</strong></span>
-          <span>Açık Kaynak · MIT / LGPL-3.0</span>
-        </div>
-      </div>
 
-      <!-- Canlı Etkileşimli Ürün Penceresi -->
-      <div class="hero__visual">
-        <div class="app-frame" id="liveDemoFrame">
-          <div class="app-frame__bar">
-            <div class="app-frame__brand">
-              <img src="/assets/logo.png" width="18" height="18" alt="" />
-              <span>Nopusbyedpi</span>
-              <span class="app-frame__ver">v1.1</span>
+        <div class="hero__art span-6 start-7" role="region" aria-label="Nopusbyedpi canlı ekran önizlemesi">
+          <div class="ly-piece ly-piece--main n-win">
+            <div class="n-win__bar">
+              <div class="n-win__title">
+                <span class="n-win__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span>Nopusbyedpi</span>
+              </div>
+              <div class="n-win__switch" role="group" aria-label="Cihaz görünümü">
+                <button class="is-on" type="button" data-plat="windows">Bilgisayar</button>
+                <button type="button" data-plat="android">Telefon</button>
+              </div>
             </div>
-            <div class="app-frame__platform" role="tablist" aria-label="Platform görünümü">
-              <button class="plat-btn active" type="button" data-plat="windows">Windows</button>
-              <button class="plat-btn" type="button" data-plat="android">Android</button>
+            <div class="n-win__body">
+              <div class="n-win__top">
+                <button class="n-win__power is-on" id="simPower" type="button" aria-pressed="true">
+                  <span class="n-win__dot" aria-hidden="true"></span>
+                  <span id="simPowerLabel">Bağlı</span>
+                </button>
+                <span class="n-win__state" id="simStateLine">Bilgisayar (Windows) · Otomatik açık</span>
+              </div>
+
+              <div class="n-win__modes" role="group" aria-label="Mod seçimi">
+                <button class="n-mode-btn is-on" type="button" data-mode="Otomatik">
+                  <strong>Otomatik</strong>
+                  <span>Herkes için</span>
+                </button>
+                <button class="n-mode-btn" type="button" data-mode="GameMod">
+                  <strong>Oyun Modu</strong>
+                  <span>Ping çıkarmaz</span>
+                </button>
+                <button class="n-mode-btn" type="button" data-mode="GuardPass">
+                  <strong>Güçlü Mod</strong>
+                  <span>Zorlu internetler</span>
+                </button>
+              </div>
+
+              <div class="n-win__rows">
+                <div class="n-win__row"><strong>Discord ve ses kanalları</strong><span class="n-chip" id="simRow1">Açık</span></div>
+                <div class="n-win__row"><strong>Roblox ve oyun sayfaları</strong><span class="n-chip" id="simRow2">Açık</span></div>
+                <div class="n-win__row"><strong>Oyun içi ping</strong><span class="n-chip" id="simRow3">Değişmez</span></div>
+              </div>
             </div>
           </div>
 
-          <div class="app-frame__body">
-            <div class="sim-orb-wrap">
-              <button class="sim-orb is-on" id="simOrb" type="button" aria-pressed="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 2v8" />
-                  <path d="M18.36 5.64a9 9 0 1 1-12.73 0" />
-                </svg>
-                <span id="simOrbLabel">BAĞLI</span>
-              </button>
+          <div class="ly-piece ly-piece--note n-card-note">
+            <div class="n-card-note__head">
+              <strong>Ne yapıyor?</strong>
+              <span class="n-chip">Açık</span>
             </div>
-
-            <div class="sim-status is-on" id="simStatusLine">
-              <span class="sim-dot"></span>
-              <span id="simStatusText">Aktif · Windows 127.0.0.1:8880 (SOCKS5h + DoH)</span>
-            </div>
-
-            <div class="sim-modes" role="group" aria-label="Mod önizleme">
-              <button class="sim-mode active" type="button" data-sim-mode="Otomatik">
-                <strong>Otomatik</strong>
-                <span>TwoByteAndSni</span>
-              </button>
-              <button class="sim-mode" type="button" data-sim-mode="GameMod">
-                <strong>GameMod</strong>
-                <span>OneByteSplit</span>
-              </button>
-              <button class="sim-mode" type="button" data-sim-mode="GuardPass">
-                <strong>GuardPass</strong>
-                <span>OobAndEarlySplit</span>
-              </button>
-            </div>
-
-            <div class="sim-trace" id="simTrace">
-              <code>[client] TLS ClientHello -&gt; split(2B) + SNI-mid -&gt; 200 OK</code>
-            </div>
+            <p id="simNoteText">Hem siteler hem oyunlar için dengeli ayar seçili. Ek ayar yapmana gerek kalmaz.</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Ekran 2: Modlar ve Paket Akışı Diyagramı -->
-  <section class="section section--alt" id="modlar" aria-labelledby="modes-title">
+  <!-- Ekran 2: Nasıl Çalışır? (Sade anlatım + diyagram) -->
+  <section class="section" id="nasil-calisir" aria-labelledby="how-h">
     <div class="wrap">
-      <div class="section__head">
-        <h2 class="t-h2" id="modes-title">Üç mod. <span class="muted">Tüm ağ katmanları.</span></h2>
-        <p class="section__sub">
-          Karmaşık bayraklarla uğraşmadan kullanım senaryosuna göre tek dokunuşla geçiş yapın.
-        </p>
+      <div class="section-head">
+        <h2 id="how-h">İnternetini yavaşlatmaz. <span class="muted">Sadece engeli sessizce geçer.</span></h2>
       </div>
+      <div class="grid grid--top fill">
+        <ul class="rows span-6">
+          <li>
+            <span class="rows__name">VPN gibi uzak sunucuya bağlanmaz<small>İnternetin yurtdışında dolaşıp gelmez; evindeki hız neyse aynen kalır.</small></span>
+            <span class="rows__value">Tam hız</span>
+          </li>
+          <li>
+            <span class="rows__name">Engel filtresi girdiğin yeri okuyamaz<small>Bağlantı başlarken paketi iki küçük parçaya ayırır, telekom engeli takılmadan geçersin.</small></span>
+            <span class="rows__value">Tek tık</span>
+          </li>
+          <li>
+            <span class="rows__name">Yanlış sayfa yönlendirmesini atlar<small>İnternet sağlayıcının çıkardığı sahte uyarı yerine gerçek siteyi açar.</small></span>
+            <span class="rows__value">Temiz adres</span>
+          </li>
+        </ul>
 
-      <div class="split-2">
-        <!-- Diyagram Kartı -->
-        <div class="card card--diagram">
-          <div class="card__top">
-            <h3 class="t-h3">Paket işleme hattı</h3>
-            <button class="pause-btn" id="diagramPauseBtn" type="button" aria-pressed="false" title="Animasyonu duraklat">Duraklat</button>
-          </div>
-          <div class="dg-canvas" id="pipelineDiagram">
-            <svg viewBox="0 0 540 270" class="dg-svg" role="img" aria-label="Uygulamalardan çıkan DNS ve TLS trafiğinin paralel DoH ve paket kesim katmanlarından geçip hedef sunucuya ulaşmasını gösteren diyagram">
-              <defs>
-                <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
-                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.95" />
-                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-
-              <!-- Bağlantı çizgileri -->
-              <path d="M126 135 C170 135, 170 52, 224 52" class="dg-line" />
-              <path d="M126 135 L224 135" class="dg-line" />
-              <path d="M126 135 C170 135, 170 218, 224 218" class="dg-line" />
-
-              <path d="M366 52 C408 52, 412 135, 448 135" class="dg-line" />
-              <path d="M366 135 L448 135" class="dg-line" />
-              <path d="M366 218 C408 218, 412 135, 448 135" class="dg-line" />
-
-              <!-- Hareketli ışık atımları -->
-              <circle r="3.5" class="dg-pulse p1">
-                <animateMotion dur="3.2s" repeatCount="indefinite" path="M126 135 C170 135, 170 52, 224 52 L366 52 C408 52, 412 135, 448 135" />
-              </circle>
-              <circle r="3.5" class="dg-pulse p2">
-                <animateMotion dur="3.2s" begin="0.8s" repeatCount="indefinite" path="M126 135 L224 135 L366 135 L448 135" />
-              </circle>
-              <circle r="3.5" class="dg-pulse p3">
-                <animateMotion dur="3.2s" begin="1.6s" repeatCount="indefinite" path="M126 135 C170 135, 170 218, 224 218 L366 218 C408 218, 412 135, 448 135" />
-              </circle>
-
-              <!-- Sol Kutu: İstemciler -->
-              <rect x="14" y="99" width="112" height="72" rx="10" class="dg-node" />
-              <text x="70" y="130" class="dg-label">Uygulamalar</text>
-              <text x="70" y="150" class="dg-meta">Tarayıcı · Masaüstü</text>
-
-              <!-- Orta 3 Şerit -->
-              <rect x="224" y="22" width="142" height="60" rx="10" class="dg-node dg-node--mid" />
-              <text x="295" y="48" class="dg-label">Temiz DNS Yarışı</text>
-              <text x="295" y="66" class="dg-meta">DoH + Port 1253</text>
-
-              <rect x="224" y="105" width="142" height="60" rx="10" class="dg-node dg-node--mid" />
-              <text x="295" y="131" class="dg-label">TLS / SNI Kesimi</text>
-              <text x="295" y="149" class="dg-meta">1B / 2B + MSG_OOB</text>
-
-              <rect x="224" y="188" width="142" height="60" rx="10" class="dg-node dg-node--mid" />
-              <text x="295" y="214" class="dg-label">Oyun UDP Yolu</text>
-              <text x="295" y="232" class="dg-meta">Doğrudan Geçiş</text>
-
-              <!-- Sağ Kutu: Hedef -->
-              <rect x="448" y="99" width="80" height="72" rx="10" class="dg-node" />
-              <text x="488" y="130" class="dg-label">İnternet</text>
-              <text x="488" y="150" class="dg-meta">Doğrulanmış</text>
-            </svg>
-          </div>
-        </div>
-
-        <!-- 3 Mod Kartı -->
-        <div class="stack-cards">
-          <div class="card">
-            <div class="card__row">
-              <h3 class="t-h3">Otomatik</h3>
-              <span class="tag">Varsayılan</span>
-            </div>
-            <p class="card__body">
-              İlk 2 bayt TCP segment kesimi, SNI ortasından bölme ve önbellekli DoH DNS yarışını otomatik dengeler.
-            </p>
-          </div>
-
-          <div class="card">
-            <div class="card__row">
-              <h3 class="t-h3">GameMod</h3>
-              <span class="tag">Sıfır Ping</span>
-            </div>
-            <p class="card__body">
-              1 bayt hızlı TLS ayrımı uygular; Discord ses ve oyun UDP paketlerine dokunmadan tam hızda geçirir.
-            </p>
-          </div>
-
-          <div class="card">
-            <div class="card__row">
-              <h3 class="t-h3">GuardPass</h3>
-              <span class="tag">Çok Katmanlı</span>
-            </div>
-            <p class="card__body">
-              Çoklu erken kesim, TCP acil bayt (<code>MSG_OOB</code>) ve üçlü SNI parçalamayı bir arada çalıştırır.
-            </p>
+        <div class="span-6 start-7">
+          <div class="panel diagram-panel">
+            <div class="dg" data-diagram='{
+              "layout": "lanes",
+              "alt": "Bilgisayar veya telefondan çıkan bağlantının Nopusbyedpi üzerinden geçip Discord, Roblox ve diğer sitelere normal hızda ulaştığını gösteren akış",
+              "curve": "curve",
+              "ground": "glow dots",
+              "input": { "label": "Cihazın", "icon": "ui:laptop", "meta": "PC · Android" },
+              "core": { "label": "Nopusbyedpi", "icon": "ui:shield" },
+              "lanes": [
+                { "label": "Discord & Web", "icon": "ui:globe", "done": true },
+                { "label": "Roblox & Oyun", "icon": "ui:gamepad", "done": true },
+                { "label": "Normal İnternet", "icon": "ui:wifi", "done": true }
+              ],
+              "output": { "label": "Sorunsuz açık", "icon": "ui:check", "done": true }
+            }'></div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Ekran 3: İndirmeler (.exe & .apk) -->
-  <section class="section" id="indirmeler" aria-labelledby="dl-title">
+  <!-- Ekran 3: Üç hazır ayar (.ground-inverse tek koyu bant) -->
+  <section class="section ground-inverse bg-horizon" id="modlar" aria-labelledby="modes-h">
     <div class="wrap">
-      <div class="section__head">
-        <h2 class="t-h2" id="dl-title">Windows ve Android sürümleri</h2>
-        <p class="section__sub">
-          Doğrudan sunucudan veya GitHub Releases üzerinden doğrulama özetiyle (SHA-256) indirin.
-        </p>
+      <div class="section-head">
+        <h2 id="modes-h">Üç hazır ayar. <span class="muted">Karışık kod yok, tek tuşla değiştir.</span></h2>
       </div>
-
-      <div class="grid-2">
-        <!-- Windows Kartı -->
-        <article class="card card--dl">
-          <div class="card__row">
-            <div class="card__title-group">
-              <h3 class="t-h3">Nopusbyedpi Windows</h3>
-              <span class="tag">v1.1.0 · x64</span>
-            </div>
-            <span class="mono-size">1.620.992 bayt</span>
+      <div class="mode-grid">
+        <article class="mode-card">
+          <div class="mode-card__top">
+            <h3>Otomatik</h3>
+            <span class="n-chip">Varsayılan</span>
           </div>
-          <ul class="spec-list">
-            <li>Statik CRT (<code>+crt-static</code>) — harici <code>vcruntime140.dll</code> gerektirmez</li>
-            <li>Windows 10 / 11 uyumlu, <code>WinDivert.dll</code> binary içinde gömülü</li>
-            <li><code>ALL_PROXY</code> <code>socks5h://</code> ve <code>WinINet</code> sistem yönetimi</li>
-            <li>Görev Zamanlayıcı ile açılışta otomatik başlatma ve bağlanma</li>
+          <p>İndirdiğin gibi seçili gelir. Çoğu ev ve mobil internette Discord, Roblox ve diğer yasaklı siteleri ayar yapmadan açar.</p>
+          <div class="mode-card__note">Günlük kullanım için önerilen seçim</div>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-card__top">
+            <h3>Oyun Modu</h3>
+            <span class="n-chip">Sıfır Ping</span>
+          </div>
+          <p>Oyun içi verilere ve ses kanallarına hiç dokunmaz. Valorant, Roblox veya sesli sohbet açıkken gecikme yaşamazsın.</p>
+          <div class="mode-card__note">Oyuncular için en hafif seçenek</div>
+        </article>
+
+        <article class="mode-card">
+          <div class="mode-card__top">
+            <h3>Güçlü Mod</h3>
+            <span class="n-chip">Katı Ağlar</span>
+          </div>
+          <p>İlk iki modun açamadığı çok sıkı yurt, şirket veya bazı fiber internetlerde engeli geçmek için ek bölme uygular.</p>
+          <div class="mode-card__note">Sıkı engelli bağlantılar için</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ekran 4: İndirmeler (.exe ve .apk) -->
+  <section class="section" id="indirmeler" style="--hm: 2" aria-labelledby="dl-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="dl-h">Bilgisayara veya telefona indir. <span class="muted">Tamamen ücretsizdir, hesap veya reklam yok.</span></h2>
+      </div>
+      <div class="dl-grid">
+        <article class="dl-card">
+          <div class="dl-card__head">
+            <h3>Bilgisayar için (Windows)</h3>
+            <span class="dl-card__size">v1.1.0 · 1,55 MB</span>
+          </div>
+          <ul class="dl-card__list">
+            <li>Kurulum istemez; indirip tıkladığında sağ altta saatin yanına gelir.</li>
+            <li>Başka bilgisayara attığında da eksik dosya hatası vermeden direkt açılır.</li>
+            <li>İstersen bilgisayar her açıldığında kendiliğinden açılıp bağlanır.</li>
           </ul>
-          <div class="hash-box">
-            <code class="hash-code">abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575</code>
-            <button class="copy-btn" type="button" data-copy="abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575" aria-label="Windows SHA-256 özetini kopyala">
-              Kopyala
-            </button>
+          <div class="dl-hash">
+            <code>SHA-256: abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575</code>
+            <button class="dl-copy" type="button" data-copy="abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575">Kopyala</button>
           </div>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">nopusbyedpi.exe İndir</a>
-            <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.0/nopusbyedpi.exe" target="_blank" rel="noopener">GitHub Yedek</a>
+            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">Windows İndir (.exe)<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.1/nopusbyedpi.exe" target="_blank" rel="noopener">GitHub Yedek</a>
           </div>
         </article>
 
-        <!-- Android Kartı -->
-        <article class="card card--dl">
-          <div class="card__row">
-            <div class="card__title-group">
-              <h3 class="t-h3">Nopusbyedpi Android</h3>
-              <span class="tag">v1.1.0 · APK</span>
-            </div>
-            <span class="mono-size">914.354 bayt</span>
+        <article class="dl-card">
+          <div class="dl-card__head">
+            <h3>Telefon için (Android)</h3>
+            <span class="dl-card__size">v1.1.1 · 901 KB</span>
           </div>
-          <ul class="spec-list">
-            <li>Root gerektirmez; Android 8.0–15 yerleşik <code>VpnService</code> kullanır</li>
-            <li><code>arm64-v8a</code> ve <code>armeabi-v7a</code> ortak Rust <code>libnopus_android.so</code> çekirdeği</li>
-            <li><code>smoltcp</code> TCP ayrıştırıcı ve doğrudan <code>protect(fd)</code> oyun UDP geçidi</li>
-            <li>Cihaz açılışında otomatik bağlanma (<code>BOOT_COMPLETED</code>)</li>
+          <ul class="dl-card__list">
+            <li>Telefonu rootlamana gerek yoktur; normal uygulama gibi kurulur.</li>
+            <li>Bağlandığında Wi-Fi ve diğer normal uygulamalar kesintisiz devam eder.</li>
+            <li>İzin verdikten sonra açılan tek tuşa basman yeterli, telefon kapanıp açılınca otomatik devam edebilir.</li>
           </ul>
-          <div class="hash-box">
-            <code class="hash-code">5085bc8a38631939a15815452e6bdf711beca25f3b66097f2487c31b334837ca</code>
-            <button class="copy-btn" type="button" data-copy="5085bc8a38631939a15815452e6bdf711beca25f3b66097f2487c31b334837ca" aria-label="Android SHA-256 özetini kopyala">
-              Kopyala
-            </button>
+          <div class="dl-hash">
+            <code>SHA-256: 0621a69552534280b2ffb2a55f05585c0287708454b67f96e76ba600d146efac</code>
+            <button class="dl-copy" type="button" data-copy="0621a69552534280b2ffb2a55f05585c0287708454b67f96e76ba600d146efac">Kopyala</button>
           </div>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/nopusbyedpi-v1.1.0.apk" download="nopusbyedpi-v1.1.0.apk">nopusbyedpi-v1.1.0.apk İndir</a>
-            <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.0/nopusbyedpi-v1.1.0.apk" target="_blank" rel="noopener">GitHub Yedek</a>
+            <a class="btn btn--primary" href="/downloads/nopusbyedpi-v1.1.1.apk" download="nopusbyedpi-v1.1.1.apk">Android İndir (.apk)<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.1/nopusbyedpi-v1.1.1.apk" target="_blank" rel="noopener">GitHub Yedek</a>
           </div>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- Ekran 4: Paylaşılan Çekirdek Mimari -->
-  <section class="section section--alt" id="mimari" aria-labelledby="arch-title">
+  <!-- Ekran 5: Projelerimiz (ground-surface) -->
+  <section class="section ground-surface" id="projeler" style="--hm: 2" aria-labelledby="proj-h">
     <div class="wrap">
-      <div class="section__head">
-        <h2 class="t-h2" id="arch-title">Tek çekirdek mimarisi</h2>
-        <p class="section__sub">
-          Aynı Rust DPI ve temiz DNS motoru hem Windows masaüstünde hem Android JNI katmanında çalışır.
-        </p>
+      <div class="section-head">
+        <h2 id="proj-h">Diğer projelerimiz. <span class="muted">Tamamı GitHub'da herkesin incelemesine açık.</span></h2>
       </div>
-
-      <div class="arch-tabs">
-        <div class="tab-bar" role="tablist" aria-label="Mimari detayları">
-          <div class="tab-indicator" id="archIndicator"></div>
-          <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-arch-tab="core">Ortak Rust Çekirdeği</button>
-          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-arch-tab="win">Windows Katmanı</button>
-          <button class="tab-btn" type="button" role="tab" aria-selected="false" data-arch-tab="and">Android TUN Motoru</button>
-        </div>
-
-        <div class="tab-panels">
-          <div class="tab-panel active" data-arch-panel="core">
-            <div class="grid-2">
-              <div>
-                <h3 class="t-h3">nopus-core</h3>
-                <p class="card__body">
-                  TLS ClientHello SNI ofsetini ve uzunluğunu milisaniye altında çözer; <code>OneByteSplit</code>, <code>TwoByteAndSni</code> ve <code>OobAndEarlySplit</code> tekniklerini platformdan bağımsız sunar.
-                </p>
-                <p class="card__body">
-                  <code>CleanDnsResolver</code> bilinen BTK yönlendirme IP'lerini (<code>195.175.254.2</code>, <code>2a01:358:4014:a00::3</code>) yanıt akışında ayıklar ve popüler alan adlarını başlatma anında önbelleğe alır (<code>prewarm</code>).
-                </p>
-              </div>
-              <pre class="code-box"><code>crates/nopus-core/src/
-├── presets.rs     // Otomatik, GameMod, GuardPass
-├── packet.rs      // TLS SNI parser, record split, IP/TCP/UDP checksum
-├── tls_split.rs   // 1B, 2B+SNI, Winsock/libc MSG_OOB + PREWARM_HOSTS
-└── doh.rs         // Yarışan UDP + DoH DNS çözümleyici</code></pre>
-            </div>
-          </div>
-
-          <div class="tab-panel" data-arch-panel="win">
-            <div class="grid-2">
-              <div>
-                <h3 class="t-h3">Windows 10 / 11 Tek Paket EXE</h3>
-                <p class="card__body">
-                  <code>WinDivert64.sys</code> bulunduğunda çekirdek düzeyinde, sürücü olmadığında ise <code>127.0.0.1:8880</code> üzerinde HTTP/CONNECT + <code>SOCKS5h</code> motoruyla çalışır. <code>HKCU\Environment</code> (<code>ALL_PROXY</code>) yazarak masaüstü oyun istemcilerini de korur.
-                </p>
-                <p class="card__body">
-                  Kapanışta yedeklediği <code>WinINet</code>, <code>WinHTTP</code> ve ağ bağdaştırıcı DNS ayarlarını geri yükler; <code>+crt-static</code> sayesinde hedef bilgisayarda C++ Redistributable kurulumu aramaz.
-                </p>
-              </div>
-              <pre class="code-box"><code>src/
-├── main.rs            // SingleInstance, --startup, WebView2 UI
-├── controller.rs      // Kernel &lt;-&gt; Proxy+DoH otomatik orkestrasyon
-├── proxy_engine.rs    // HTTP/HTTPS + SOCKS5h tüneli
-├── sys_net.rs         // WinINet, ALL_PROXY ve NopusbyedpiAutoStart
-└── windivert_engine.rs// Opsiyonel çekirdek paket filtresi</code></pre>
-            </div>
-          </div>
-
-          <div class="tab-panel" data-arch-panel="and">
-            <div class="grid-2">
-              <div>
-                <h3 class="t-h3">Android VpnService + smoltcp</h3>
-                <p class="card__body">
-                  <code>NopusVpnService</code> sanal TUN dosya tanımlayıcısını <code>libnopus_android.so</code> içine aktarır. <code>smoltcp</code> kullanıcı-alanı TCP yığını akışları ayırırken <code>VpnService.protect(fd)</code> döngüyü önler.
-                </p>
-                <p class="card__body">
-                  Port 53 DNS sorguları doğrudan DoH/UDP yarışına yönlendirilir, oyun UDP paketleri ise doğrudan NAT üzerinden aktarılır.
-                </p>
-              </div>
-              <pre class="code-box"><code>crates/nopus-android/src/
-├── lib.rs          // JNI köprüsü + Android BoringSSL DoH geri çağrısı
-├── tun_device.rs   // smoltcp sanal TUN arayüz bağdaştırıcısı
-└── tun_router.rs   // libc::poll olay döngüsü, TCP + UDP NAT</code></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Ekran 5: Projelerimiz (Samettr08) -->
-  <section class="section" id="projeler" aria-labelledby="proj-title">
-    <div class="wrap">
-      <div class="section__head">
-        <h2 class="t-h2" id="proj-title">Açık kaynak projeler</h2>
-        <p class="section__sub">
-          Nopus Development bünyesinde geliştirilen sistem, ağ güvenliği ve tersine mühendislik depoları.
-        </p>
-      </div>
-
-      <div class="grid-3">
-        <a class="card card--link" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">Nopusbyedpi</h3>
-            <span class="tag">Rust · Android</span>
-          </div>
-          <p class="card__body">Windows ve Android için harici bağımlılıksız, açık kaynaklı DPI atlatma aracı.</p>
-          <span class="card__foot link">Depoyu incele</span>
+      <div class="proj-grid">
+        <a class="proj-card" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>Nopusbyedpi</h3><span class="n-chip">Windows · Android</span></div>
+          <p>Engelli siteleri ve oyunları internet hızını düşürmeden açan ücretsiz araç.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
-
-        <a class="card card--link" href="https://github.com/Samettr08/PufaAV" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">PufaAV</h3>
-            <span class="tag">C / C++ · WinAPI</span>
-          </div>
-          <p class="card__body">Windows ortamı için hafif zararlı yazılım tespit ve güvenlik analiz motoru.</p>
-          <span class="card__foot link">Depoyu incele</span>
+        <a class="proj-card" href="https://github.com/Samettr08/PufaAV" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>PufaAV</h3><span class="n-chip">Güvenlik</span></div>
+          <p>Bilgisayarı yormadan zararlı ve şüpheli dosyaları kontrol eden küçük güvenlik aracı.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
-
-        <a class="card card--link" href="https://github.com/Samettr08/Firewall" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">Firewall</h3>
-            <span class="tag">Ağ Güvenliği</span>
-          </div>
-          <p class="card__body">Windows Güvenlik Duvarı kural yönetimi ve port koruma kontrolcüsü.</p>
-          <span class="card__foot link">Depoyu incele</span>
+        <a class="proj-card" href="https://github.com/Samettr08/Firewall" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>Firewall</h3><span class="n-chip">Ağ Kontrolü</span></div>
+          <p>Bilgisayardan dışarı çıkan istenmeyen bağlantıları kapatmayı kolaylaştıran duvar aracı.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
-
-        <a class="card card--link" href="https://github.com/Samettr08/Samettr08.github.io" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">Threat Intel Portal</h3>
-            <span class="tag">Web · SHA-256</span>
-          </div>
-          <p class="card__body">Çevrim içi zararlı imza kayıt veritabanı ve tehdit istihbaratı tarama arayüzü.</p>
-          <span class="card__foot link">Depoyu incele</span>
+        <a class="proj-card" href="https://github.com/Samettr08/Samettr08.github.io" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>Threat Intel Portal</h3><span class="n-chip">Web Aracı</span></div>
+          <p>Dosyaların güvenli olup olmadığını taramaya yarayan sade web kontrol sayfası.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
-
-        <a class="card card--link" href="https://github.com/Samettr08/manifest" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">Manifest Toolkit</h3>
-            <span class="tag">Tersine Müh.</span>
-          </div>
-          <p class="card__body">PE manifest çözümleme, DLL hooking ve ikili analiz yardımcı araç seti.</p>
-          <span class="card__foot link">Depoyu incele</span>
+        <a class="proj-card" href="https://github.com/Samettr08/manifest" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>Manifest Toolkit</h3><span class="n-chip">Analiz</span></div>
+          <p>Windows programlarının içinde neler olduğunu inceleyen geliştirici araçları.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
-
-        <a class="card card--link" href="https://github.com/Samettr08/Camera-Blocks-Scprits" target="_blank" rel="noopener">
-          <div class="card__row">
-            <h3 class="t-h3">Camera Blocker</h3>
-            <span class="tag">Windows · Gizlilik</span>
-          </div>
-          <p class="card__body">Kamera ve mikrofon aygıt erişimini sistem seviyesinde durduran gizlilik betikleri.</p>
-          <span class="card__foot link">Depoyu incele</span>
+        <a class="proj-card" href="https://github.com/Samettr08/Camera-Blocks-Scprits" target="_blank" rel="noopener">
+          <div class="proj-card__top"><h3>Camera Blocker</h3><span class="n-chip">Gizlilik</span></div>
+          <p>Bilgisayardaki kamera ve mikrofonu tek tıkla kilitleyen gizlilik betikleri.</p>
+          <span class="proj-card__foot">GitHub sayfasını aç →</span>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- Ekran 6: SSS -->
-  <section class="section section--alt" id="sorular" aria-labelledby="faq-title">
+  <!-- Ekran 6: Sık Sorulan Sorular -->
+  <section class="section" id="sorular" style="--hm: 2" aria-labelledby="faq-h">
     <div class="wrap">
-      <div class="section__head">
-        <h2 class="t-h2" id="faq-title">Sık sorulan sorular</h2>
+      <div class="section-head">
+        <h2 id="faq-h">Sık sorulan sorular</h2>
       </div>
-
-      <div class="faq-list">
+      <div class="faq faq-list">
         <div class="faq-item">
-          <h3>Başka bilgisayarda VCRUNTIME140.dll hatası verir mi?</h3>
-          <p>Hayır. <code>v1.1.0</code> sürümü <code>+crt-static</code> bayrağıyla derlendiği için Microsoft C++ Runtime DLL'leri <code>.exe</code> dosyasının içine gömülüdür.</p>
+          <h3>İnternetim yavaşlar mı veya pingim yükselir mi?</h3>
+          <p>Hayır. Yabancı bir VPN sunucusuna bağlanmadığı için kendi internet hızın aynen kalır. Oyun Modu seçiliyken ping yükselmez.</p>
         </div>
         <div class="faq-item">
-          <h3>Android APK çalıştırmak için root gerekir mi?</h3>
-          <p>Hayır. Android 8.0 ve üzeri cihazlarda sistemin kendi <code>VpnService</code> izniyle yerel olarak çalışır; cihazı rootlamanız gerekmez.</p>
+          <h3>Başka bilgisayarda eksik dosya hatası verir mi?</h3>
+          <p>Vermez. Çalışması için gereken her şey tek <code>.exe</code> dosyasının içine gömülüdür; Windows 10 ve 11 olan her bilgisayarda direkt açılır.</p>
         </div>
         <div class="faq-item">
-          <h3>Oyunlarda ping veya internet hızı kaybı olur mu?</h3>
-          <p><code>GameMod</code> seçeneği yalnızca TLS el sıkışma paketini 1 bayt böler; oyun içi UDP paketlerine ve ses akışına dokunmaz.</p>
+          <h3>Telefona kurarken root atmak gerekir mi?</h3>
+          <p>Hayır. Android telefonun kendi normal bağlantı iznini kullanır, cihazın garantisini bozacak hiçbir işlem yapmaz.</p>
         </div>
         <div class="faq-item">
-          <h3>Trafiğim uzak bir VPN sunucusuna yönlendirilir mi?</h3>
-          <p>Hayır. Tüm paket parçalama cihazınızın kendi ağında gerçekleşir; yalnızca DNS sorguları seçilen temiz UDP veya DoH uç noktasına gönderilir.</p>
+          <h3>Verilerimi topluyor mu, güvenilir mi?</h3>
+          <p>Hiçbir şifre, mesaj veya geçmiş kaydı toplamaz. Tüm kodlar herkesin görebilmesi için GitHub üzerinden açık kaynak paylaşılır.</p>
         </div>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="closing">
-  <div class="wrap closing__wrap">
-    <div class="closing__cta">
-      <h2 class="t-h2">Hazır paketleri indirin</h2>
-      <p class="section__sub">Tüm kaynak kodları GitHub üzerinden denetlenebilir.</p>
-      <div class="btn-row">
-        <a class="btn btn--primary" href="#indirmeler">Sürümü İndir</a>
-        <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">GitHub'da İncele</a>
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Sürümü indir ve kullanmaya başla</h2>
+        <p>Ücretsiz, reklamsız ve kurulum gerektirmez.</p>
       </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#indirmeler">Sürümü İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
-
-    <div class="footer__row">
-      <div class="footer__brand">
-        <img src="/assets/logo.png" width="22" height="22" alt="" />
-        <span>Nopus Development</span>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">
+            <img class="nav__logo-img" src="/assets/logo.png" width="24" height="24" alt="" />
+            <span>Nopus Development</span>
+          </a>
+          <p class="footer__lede">Bilgisayar ve telefonlar için sade engel aşma aracı.</p>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Uygulama</h3>
+          <ul>
+            <li><a href="#nasil-calisir">Nasıl Çalışır</a></li>
+            <li><a href="#modlar">Modlar</a></li>
+            <li><a href="#indirmeler">İndir</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Kaynaklar</h3>
+          <ul>
+            <li><a href="#projeler">Projelerimiz</a></li>
+            <li><a href="#sorular">Sık Sorulanlar</a></li>
+            <li><a href="/api/release">Sürüm JSON</a></li>
+          </ul>
+        </div>
+        <div class="span-4 footer__col">
+          <h3>GitHub</h3>
+          <ul>
+            <li><a href="https://github.com/Samettr08" target="_blank" rel="noopener">Samettr08 Profili</a></li>
+            <li><a href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">Nopusbyedpi Deposu</a></li>
+            <li><a href="https://github.com/Samettr08/Nopusbyedpi/releases" target="_blank" rel="noopener">Tüm Sürümler</a></li>
+          </ul>
+        </div>
       </div>
-      <div class="footer__links">
-        <a class="link" href="https://github.com/Samettr08" target="_blank" rel="noopener">Samettr08</a>
-        <a class="link" href="https://github.com/Samettr08/Nopusbyedpi/releases" target="_blank" rel="noopener">Sürümler</a>
-        <a class="link" href="https://github.com/Samettr08/Nopusbyedpi/blob/main/LICENSE" target="_blank" rel="noopener">Lisans</a>
+      <div class="footer__legal">
+        <span>&copy; 2026 Nopus Development · nopusdevelopment.com.tr · Geliştiriciler: Samettr08 &amp; guestiyy</span>
       </div>
-      <p class="footer__legal">2026 · nopusdevelopment.com.tr · Samettr08 &amp; guestiyy</p>
     </div>
   </div>
 </footer>
 
+<script type="module" src="/assets/kit/system.js"></script>
+<script type="module" src="/assets/kit/motion/motion.js"></script>
+<script type="module" src="/assets/kit/layout/layout.js"></script>
+<script type="module" src="/assets/kit/diagrams/mount.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
