@@ -547,6 +547,10 @@
   .proj-grid { grid-template-columns: 1fr; }
 }
 
+.proj-grid.proj-grid--single {
+  grid-template-columns: minmax(0, 680px);
+}
+
 /* SSS (FAQ) — bütün cevaplar doğrudan açık */
 .faq-list {
   display: grid;
