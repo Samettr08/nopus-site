@@ -9,21 +9,23 @@
     content="NopusLauncher ile yeni oyunlar keşfet, sepetle toplu kur, DLC paketlerini yönet ve Steam kütüphanende tek tıkla oyna."
   />
   <meta name="theme-color" content="#06090f" />
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href="/favicon-v12.ico?v=122" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=120" />
+  <link rel="stylesheet" href="/styles.css?v=122" />
 </head>
 <body id="top">
   <!-- Minimal Üst Menü -->
   <header class="rm-header">
     <div class="rm-header__inner">
       <a class="rm-brand" href="#top" aria-label="NopusLauncher Ana Sayfa">
-        <img src="/assets/logo.png" alt="NopusLauncher" width="28" height="28" />
+        <span class="rm-brand__mark">
+          <img src="/assets/nopus-logo-v12.png?v=122" alt="NopusLauncher" width="28" height="28" />
+        </span>
         <span>NopusLauncher</span>
       </a>
 
@@ -54,6 +56,8 @@
     <!-- Hero Alanı -->
     <section class="rm-hero">
       <div class="rm-hero__bg" aria-hidden="true"></div>
+      <div class="rm-hero-wall" id="heroWall" aria-hidden="true"></div>
+      <div class="rm-hero__bluewash" aria-hidden="true"></div>
       <div class="rm-hero__vignette" aria-hidden="true"></div>
 
       <div class="rm-hero__content">
@@ -280,7 +284,9 @@
     <div class="rm-container rm-footer__inner">
       <div class="rm-footer__brand">
         <div class="rm-brand">
-          <img src="/assets/logo.png" alt="NopusLauncher" width="26" height="26" />
+          <span class="rm-brand__mark">
+            <img src="/assets/nopus-logo-v12.png?v=122" alt="NopusLauncher" width="26" height="26" />
+          </span>
           <span>NopusLauncher</span>
         </div>
         <p>© 2026 Nopus Development. Tüm hakları saklıdır.</p>
@@ -332,6 +338,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=120"></script>
+  <script src="/app.js?v=122"></script>
 </body>
 </html>

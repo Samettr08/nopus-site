@@ -1,4 +1,53 @@
 (() => {
+  // 120 Verified Paid AAA Steam AppIDs for Arctic Blue Hero Cover Wall
+  const HERO_PAID_AAA_IDS = [
+    "1174180", "1091500", "1245620", "271590", "1086940", "292030", "1593500", "2322010", "2215430", "1817070",
+    "1817190", "2651280", "1151640", "2420110", "1888930", "2531310", "1659420", "1259420", "1850570", "1895880",
+    "2358720", "990080", "1551360", "1293830", "2440510", "2050650", "1196590", "883710", "952060", "418370",
+    "814380", "374320", "570940", "335300", "1888160", "1627720", "2622380", "1716740", "489830", "377160",
+    "22380", "782330", "379720", "480490", "403640", "1252330", "2195250", "2669320", "2488620", "1811260",
+    "1172380", "1774580", "1328670", "1237970", "1238810", "1238840", "1517290", "1426210", "2001120", "2124490",
+    "287700", "1778820", "1364780", "1971870", "976310", "601150", "2246340", "582010", "1446780", "2054970",
+    "2679460", "2161700", "1687950", "1235140", "2072450", "1462040", "2909400", "2515020", "637650", "812140",
+    "2208920", "3035570", "582160", "242050", "552520", "2369390", "220240", "460930", "1222140", "870780",
+    "108710", "1659040", "208650", "200260", "356190", "241930", "1496790", "2537590", "1250410", "1466860",
+    "813780", "949230", "289070", "1295660", "1158310", "916440", "261550", "1771300", "379430", "534380",
+    "239140", "1172620", "976730", "1097840", "553850", "2183900", "1142710", "779340", "594570", "368500"
+  ];
+
+  const heroWall = document.getElementById('heroWall');
+  if (heroWall) {
+    const rowsCount = 5;
+    const rows = Array.from({ length: rowsCount }, () => []);
+    HERO_PAID_AAA_IDS.forEach((id, idx) => {
+      rows[idx % rowsCount].push(id);
+    });
+
+    const frag = document.createDocumentFragment();
+    rows.forEach((rowIds, rowIdx) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = rowIdx % 2 === 1 ? 'rm-hero-row is-reverse' : 'rm-hero-row';
+      rowEl.style.animationDuration = `${112 + rowIdx * 10}s`;
+      const loopIds = rowIds.concat(rowIds);
+      loopIds.forEach((appId) => {
+        const tile = document.createElement('div');
+        tile.className = 'rm-hero-tile';
+        const img = document.createElement('img');
+        img.src = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+        img.alt = '';
+        img.loading = 'eager';
+        img.decoding = 'async';
+        img.onerror = () => {
+          img.style.opacity = '0.25';
+        };
+        tile.appendChild(img);
+        rowEl.appendChild(tile);
+      });
+      frag.appendChild(rowEl);
+    });
+    heroWall.appendChild(frag);
+  }
+
   const header = document.querySelector('.rm-header');
   const syncHeader = () => {
     if (!header) return;
@@ -46,7 +95,6 @@
     if (caption) {
       caption.textContent = tab.dataset.desc || '';
     }
-    // 5 tabs align at 10%, 30%, 50%, 70%, 90%
     cursor.style.left = `${10 + idx * 20}%`;
   };
 

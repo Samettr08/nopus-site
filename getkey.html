@@ -4,14 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Nopus GetKey — .lua DepotKey &amp; DLC Ekleme</title>
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href="/favicon-v12.ico?v=122" />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/admin.css" />
 </head>
 <body>
   <section id="gateView" class="login-screen">
     <div class="login-card" style="text-align:center;">
-      <img src="/assets/logo.png" width="44" height="44" style="object-fit:contain;margin-bottom:10px;" alt="Nopus" />
+      <img src="/assets/nopus-logo-v12.png?v=122" width="44" height="44" style="object-fit:contain;margin-bottom:10px;" alt="Nopus" />
       <h2 class="card-title">Yönetici Girişi Gerekli</h2>
       <p class="card-sub"><code>/getkey</code> sayfası yalnızca yetkili yöneticilere açıktır.</p>
       <a href="/admin" class="btn btn-primary" style="width:100%;">/admin Üzerinden Giriş Yap</a>
@@ -22,7 +22,7 @@
     <header class="topbar">
       <div class="topbar__inner">
         <div class="brand">
-          <img src="/assets/logo.png" alt="Nopus" />
+          <img src="/assets/nopus-logo-v12.png?v=122" alt="Nopus" />
           <span>Nopus Key Yönetimi</span>
           <span class="brand-badge">/getkey</span>
         </div>
@@ -71,7 +71,7 @@
           <p class="card-sub">Kaydettiğinizde bekleyen kullanıcı istekleri otomatik olarak "Eklendi" olur.</p>
 
           <div id="previewCard" class="row" style="align-items:flex-start;margin-bottom:14px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;">
-            <img id="pvImg" src="/assets/logo.png" style="width:138px;height:64px;object-fit:cover;border-radius:6px;background:#111;" alt="Kapak" />
+            <img id="pvImg" src="/assets/nopus-logo-v12.png?v=122" style="width:138px;height:64px;object-fit:cover;border-radius:6px;background:#111;" alt="Kapak" />
             <div style="flex:1;min-width:0;">
               <div class="field" style="margin-bottom:6px;">
                 <input id="gameNameInput" class="input" placeholder="Oyun Adı (otomatik veya elle)" />
@@ -210,7 +210,7 @@
           if (!$("gameNameInput").value || $("gameNameInput").value.startsWith("Steam App ")) {
             $("gameNameInput").value = res.steam.name || "";
           }
-          $("pvImg").src = res.steam.header_image || "/assets/logo.png";
+          $("pvImg").src = res.steam.header_image || "/assets/nopus-logo-v12.png?v=122";
           $("gameGenres").value = res.steam.genres || "";
         }
         $("pvStatusBadge").classList.toggle("hidden", !res.has_pending_request);
