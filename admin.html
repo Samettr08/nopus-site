@@ -13,7 +13,7 @@
   <section id="loginView" class="login-screen">
     <form id="loginForm" class="login-card">
       <div class="row" style="margin-bottom:14px;">
-        <img src="/assets/logo.png" width="32" height="32" style="border-radius:8px" alt="Nopus" />
+        <img src="/assets/logo.png" width="38" height="38" style="object-fit:contain;" alt="Nopus" />
         <div>
           <div style="font-weight:700;font-size:17px;">Nopus Yönetim Merkezi</div>
           <div style="font-size:12px;color:var(--muted);">/admin · /getkey · /log korumalı giriş</div>
@@ -68,6 +68,55 @@
         <div class="stat-box"><div class="stat-label">Lisans Anahtarı</div><div class="stat-val" id="stKeys">-</div></div>
         <div class="stat-box"><div class="stat-label">Bulut Oyunları (.lua)</div><div class="stat-val" id="stGames">-</div></div>
         <div class="stat-box"><div class="stat-label">Bekleyen Oyun İsteği</div><div class="stat-val" id="stReqs">-</div></div>
+      </section>
+
+      <!-- Uzaktan Launcher Kontrolü (/vram) -->
+      <section class="card" style="margin-bottom:18px;">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+          <div>
+            <h2 class="card-title" style="margin:0;">Uzaktan Launcher Kontrolü (<span class="mono">/vram</span>)</h2>
+            <p class="card-sub" style="margin:4px 0 0;">Değişiklikler tüm açık NopusLauncher v1.2 uygulamalarına sunucu üzerinden anında yansır.</p>
+          </div>
+          <div class="row" style="gap:8px;align-items:center;">
+            <span id="vramSnowBadge" class="badge badge-blue">Kar: ...</span>
+            <span id="vramMaintBadge" class="badge badge-ok">Bakım: ...</span>
+            <a class="btn btn-sm" href="/vram" target="_blank" rel="noopener">/vram JSON ↗</a>
+          </div>
+        </div>
+        <form id="vramForm">
+          <div class="row-3" style="margin-bottom:12px;">
+            <div class="field" style="margin:0;">
+              <label for="vramSnow">Yılbaşı Kar Yağışı (<span class="mono">snow</span>)</label>
+              <select id="vramSnow" class="select">
+                <option value="true">true — Arayüzde Kar Yağışı Açık</option>
+                <option value="false">false — Kar Yağışı Kapalı</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="vramMaintenance">Bakım Modu (<span class="mono">maintenance</span>)</label>
+              <select id="vramMaintenance" class="select">
+                <option value="false">false — Normal Çalışma Modu</option>
+                <option value="true">true — Bakım Modu Aktif (Kilit)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="vramMaintMsg">Bakım Mesajı (<span class="mono">maintenance_message</span>)</label>
+              <input id="vramMaintMsg" class="input" type="text" maxlength="400" placeholder="Sistem bakım çalışması yapılıyor..." />
+            </div>
+          </div>
+          <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:12px;">
+            <div class="field" style="margin:0;flex:1;min-width:170px;">
+              <label for="vramCustomKey">Ek /vram Anahtarı (İsteğe bağlı)</label>
+              <input id="vramCustomKey" class="input mono" type="text" placeholder="ornek: banner_text" />
+            </div>
+            <div class="field" style="margin:0;flex:2;min-width:220px;">
+              <label for="vramCustomVal">Ek Değer</label>
+              <input id="vramCustomVal" class="input" type="text" placeholder="örnek değer (boşsa yalnız ana ayarlar güncellenir)" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="min-width:170px;">/vram Ayarlarını Kaydet</button>
+          </div>
+          <div id="vramExtraRows" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+        </form>
       </section>
 
       <div class="grid-2">
@@ -244,10 +293,11 @@
     }, 1000);
 
     async function loadAll() {
-      const [ov, us, ks] = await Promise.all([
+      const [ov, us, ks, vr] = await Promise.all([
         api("/api/admin/overview"),
         api(`/api/admin/users?q=${encodeURIComponent($("userSearch").value.trim())}`),
-        api("/api/admin/keys")
+        api("/api/admin/keys"),
+        api("/api/admin/vram-get")
       ]);
       const st = ov.stats;
       $("stUsers").textContent = st.users_total;
@@ -257,9 +307,51 @@
       $("stGames").textContent = st.community_games;
       $("stReqs").textContent = st.pending_requests;
 
+      renderVram(vr.config || {});
       renderUsers(us.users || []);
       renderKeys(ks.keys || []);
     }
+
+    function renderVram(cfg) {
+      const isSnow = String(cfg.snow) === "true";
+      const isMaint = String(cfg.maintenance) === "true";
+      $("vramSnow").value = isSnow ? "true" : "false";
+      $("vramMaintenance").value = isMaint ? "true" : "false";
+      $("vramMaintMsg").value = cfg.maintenance_message || "";
+
+      $("vramSnowBadge").textContent = isSnow ? "Kar: Aktif (true)" : "Kar: Kapalı (false)";
+      $("vramSnowBadge").className = isSnow ? "badge badge-blue" : "badge badge-warn";
+      $("vramMaintBadge").textContent = isMaint ? "Bakım: AKTİF" : "Bakım: Kapalı";
+      $("vramMaintBadge").className = isMaint ? "badge badge-bad" : "badge badge-ok";
+
+      const extras = Object.entries(cfg).filter(
+        ([k]) => !["snow", "maintenance", "maintenance_message"].includes(k)
+      );
+      const wrap = $("vramExtraRows");
+      if (!extras.length) {
+        wrap.innerHTML = `<span style="font-size:12px;color:var(--muted);">Şu an ek parametre yok. Yukarıdaki alandan yeni parametre ekleyebilirsiniz.</span>`;
+        return;
+      }
+      wrap.innerHTML = extras
+        .map(
+          ([k, v]) => `
+            <span class="badge badge-blue" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;">
+              <span class="mono">${esc(k)}="${esc(v)}"</span>
+              <button type="button" onclick="window.deleteVramKey('${esc(k)}')" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-weight:700;padding:0 2px;">×</button>
+            </span>`
+        )
+        .join("");
+    }
+
+    window.deleteVramKey = async (key) => {
+      try {
+        const res = await api("/api/admin/vram-set", "POST", { delete_key: key });
+        renderVram(res.config || {});
+        showToast(`${key} parametresi silindi`);
+      } catch (e) {
+        showToast(e.message, false);
+      }
+    };
 
     function renderUsers(users) {
       const tbody = $("usersBody");
@@ -412,6 +504,25 @@
         $("durMins").value = b.dataset.m;
       };
     });
+
+    $("vramForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("/api/admin/vram-set", "POST", {
+          snow: $("vramSnow").value,
+          maintenance: $("vramMaintenance").value,
+          maintenance_message: $("vramMaintMsg").value.trim(),
+          custom_key: $("vramCustomKey").value.trim(),
+          custom_value: $("vramCustomVal").value.trim()
+        });
+        $("vramCustomKey").value = "";
+        $("vramCustomVal").value = "";
+        renderVram(res.config || {});
+        showToast(res.message);
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
 
     $("keyForm").onsubmit = async (e) => {
       e.preventDefault();

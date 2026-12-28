@@ -4,6 +4,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/version.json", "destination": "/api/version" },
+    { "source": "/vram", "destination": "/api/vram" },
     { "source": "/api/auth/:action", "destination": "/api/auth?action=:action" },
     { "source": "/api/catalog/:action", "destination": "/api/catalog?action=:action" },
     { "source": "/api/admin/:action", "destination": "/api/admin?action=:action" },
@@ -29,7 +30,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/(api/.*|vram)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" }
       ]

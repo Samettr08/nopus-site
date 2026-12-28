@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { checkRateLimit, clearRateLimit, dbFirst, dbQuery, dbRun, writeAuditLog } from "../lib/db.js";
+import { checkRateLimit, clearRateLimit, dbFirst, dbQuery, dbRun, getSiteConfig, setSiteConfigEntries, writeAuditLog } from "../lib/db.js";
 import {
   clearAdminCookieHeader,
   formatRemainingSeconds,
@@ -350,6 +350,64 @@ export default async function handler(req, res) {
       detail: revoke ? "Anahtar iptal edildi" : "Anahtar tekrar aktifleştirildi"
     });
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (action === "vram-get") {
+    const cfg = await getSiteConfig();
+    return sendJson(res, 200, {
+      ok: true,
+      config: cfg.values,
+      rows: cfg.rows,
+      updated_at: cfg.updated_at
+    });
+  }
+
+  if (action === "vram-set") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const body = await readJsonBody(req);
+    const patch = {};
+
+    if (body.snow !== undefined) {
+      patch.snow = body.snow === true || String(body.snow).toLowerCase() === "true" ? "true" : "false";
+    }
+    if (body.maintenance !== undefined) {
+      patch.maintenance =
+        body.maintenance === true || String(body.maintenance).toLowerCase() === "true" ? "true" : "false";
+    }
+    if (body.maintenance_message !== undefined) {
+      const msg = String(body.maintenance_message || "").trim();
+      patch.maintenance_message =
+        msg ||
+        "NopusLauncher şu anda bakım çalışması nedeniyle geçici olarak kapalıdır. Kısa süre içinde tekrar açılacaktır.";
+    }
+    if (body.custom_key) {
+      const cKey = String(body.custom_key).trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (cKey && cKey !== "ok" && cKey !== "updated_at") {
+        patch[cKey] = body.custom_value === null ? null : String(body.custom_value ?? "").trim();
+      }
+    }
+    if (body.delete_key) {
+      const dKey = String(body.delete_key).trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (dKey) patch[dKey] = null;
+    }
+
+    const updated = await setSiteConfigEntries(patch);
+    await writeAuditLog({
+      level: "admin",
+      eventType: "vram_update",
+      actor: session.username,
+      target: "/vram",
+      ip,
+      detail: `snow=${updated.values.snow}, maintenance=${updated.values.maintenance}`
+    });
+
+    return sendJson(res, 200, {
+      ok: true,
+      config: updated.values,
+      rows: updated.rows,
+      updated_at: updated.updated_at,
+      message: "/vram ayarları kaydedildi ve anında aktif edildi"
+    });
   }
 
   return sendJson(res, 404, { error: "Bilinmeyen yönetici işlemi" });
