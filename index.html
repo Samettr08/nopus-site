@@ -3,18 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Nopusbyedpi: Discord ve Roblox için ücretsiz engel aşma aracı</title>
-<meta name="description" content="Discord, Roblox ve engelli siteleri tek dokunuşla açar. VPN gibi internetini yavaşlatmaz, bilgisayar ve Android telefonlarda ücretsiz çalışır." />
+<title>Nopus Development — NopusLauncher, Nopusbyedpi &amp; Awx</title>
+<meta name="description" content="NopusLauncher, Nopusbyedpi ve Awx projelerinin resmi geliştirme portalı, sürüm merkezi ve MSI dağıtım noktası." />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Nopusbyedpi — Discord ve Roblox engel aşma aracı" />
-<meta property="og:description" content="Kurulum istemeyen Windows programı (1,55 MB) ve rootsuz Android uygulaması (901 KB)." />
+<meta property="og:title" content="Nopus Development — Resmi Yazılım Portalı" />
+<meta property="og:description" content="NopusLauncher oyun başlatıcı, Nopusbyedpi DPI aracı ve Awx Windows kişiselleştirme motoru." />
 <meta property="og:image" content="https://nopusdevelopment.com.tr/assets/logo.png" />
-<meta name="twitter:card" content="summary" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="/favicon.ico" />
 <meta name="theme-color" content="#ffffff" />
 <link rel="canonical" href="https://nopusdevelopment.com.tr/" />
-<meta name="site-kind" content="software" />
-<meta name="page-type" content="software" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -57,7 +55,6 @@
 <script src="/assets/kit/backgrounds/backgrounds.js"></script>
 </head>
 <body>
-<!-- type: software | deal: hero collage, nav nav-mega, close close-type, footer footer-dark, rhythm dark-band, buttons solid, palette white-link-blue, ground sky -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">İçeriğe geç</a>
@@ -66,36 +63,15 @@
       <span>Nopus</span>
     </a>
     <nav class="nav__links" aria-label="Ana menü">
-      <div class="nav__item">
-        <a class="nav__link" href="#nasil-calisir">Nasıl Çalışır <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Nopusbyedpi</p>
-              <a href="#nasil-calisir">Hız düşürmez<span>VPN değildir, doğrudan bağlanır</span></a>
-              <a href="#modlar">Üç hazır ayar<span>Otomatik, Oyun veya Güçlü</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">Kurulum</p>
-              <a href="#indirmeler">Windows indir<span>Kurulumsuz tek dosya</span></a>
-              <a href="#indirmeler">Android indir<span>Root olmadan tüm uygulamalar</span></a>
-            </div>
-            <a class="menu-card span-3 start-10" href="#indirmeler">
-              <div class="panel"><img class="frame__img" src="/assets/logo.png" alt="Nopusbyedpi logosu" /></div>
-              <span class="t-card">Sürüm 1.1.1 hazır</span>
-              <span class="t-small muted">Yeni düzeltilmiş Android ve Windows paketleri</span>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#modlar">Modlar</a></div>
+      <div class="nav__item"><a class="nav__link" href="#nopuslauncher">NopusLauncher</a></div>
+      <div class="nav__item"><a class="nav__link" href="#nasil-calisir">Nopusbyedpi</a></div>
       <div class="nav__item"><a class="nav__link" href="#indirmeler">İndir</a></div>
       <div class="nav__item"><a class="nav__link" href="#projeler">Projeler</a></div>
       <div class="nav__item"><a class="nav__link" href="#sorular">Sorular</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="nav__link" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn btn--primary" href="#indirmeler">Sürümü İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="nav__link" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord</a>
+      <a class="btn btn--primary" href="#indirmeler">Sürümleri İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -104,19 +80,19 @@
 </header>
 
 <main id="top">
-  <!-- Ekran 1: Hero -->
+  <!-- Ekran 1: Hero (Nopus Development & Nopusbyedpi) -->
   <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
     <div class="wrap">
       <div class="hero-text grid hero__grid">
         <div class="hero__text span-5">
-          <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>v1.1.1 · Windows 1,55 MB ve Android 901 KB · Ücretsiz</p>
-          <h1 id="hero-h">Discord ve Roblox engel aşma aracı</h1>
-          <p class="hero__lead">Yasaklı siteleri ve oyunları tek tuşla açar. VPN gibi internetini başka ülkeye yönlendirip hızını düşürmez; indir, aç ve direkt kullan.</p>
+          <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Nopus Development · NopusLauncher v5.0 &amp; Nopusbyedpi</p>
+          <h1 id="hero-h">Windows ve Android için geliştirici araçları</h1>
+          <p class="hero__lead"><strong>NopusLauncher</strong> ile oyun kütüphaneni, doğrudan indirmeleri ve DLC yönetimini tek merkezde topla; <strong>Nopusbyedpi</strong> ile Discord ve Roblox engellerini hız düşürmeden tek tuşla aş.</p>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">Windows'a İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-            <a class="btn btn--secondary" href="/downloads/nopusbyedpi-v1.1.1.apk" download="nopusbyedpi-v1.1.1.apk">Telefona İndir (.apk)</a>
+            <a class="btn btn--primary" href="/downloads/setupnopus.msi" download="setupnopus.msi">NopusLauncher (.msi)<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--secondary" href="#nopuslauncher">Özellikleri Gör</a>
           </div>
-          <p class="hero__proof">Samettr08 ve guestiyy tarafından açık kaynak geliştirilir.</p>
+          <p class="hero__proof">Samettr08 &amp; guestiyy · Topluluk ve abonelik: <a href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">discord.gg/s6BvNHan7R</a></p>
         </div>
 
         <div class="hero__art span-6 start-7" role="region" aria-label="Nopusbyedpi canlı ekran önizlemesi">
@@ -175,11 +151,56 @@
     </div>
   </section>
 
-  <!-- Ekran 2: Nasıl Çalışır? (Sade anlatım + diyagram) -->
+  <!-- Ekran 2: NopusLauncher v5.0 Vitrini (.ground-inverse koyu bant) -->
+  <section class="section ground-inverse bg-horizon" id="nopuslauncher" aria-labelledby="nl-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="nl-h">NopusLauncher v5.0. <span class="muted">Doğrudan indirici, bulut key ağı, HWID lisans ve Discord RPC.</span></h2>
+      </div>
+      <div class="launcher-showcase">
+        <div class="launcher-frame">
+          <div class="launcher-frame__tabs" role="tablist" aria-label="NopusLauncher ekranları">
+            <button class="launcher-tab is-active" type="button" data-shot="/assets/launcher/store_home.png">Mağaza Vitrini</button>
+            <button class="launcher-tab" type="button" data-shot="/assets/launcher/library_game.png">Kütüphane &amp; İndirici</button>
+            <button class="launcher-tab" type="button" data-shot="/assets/launcher/store_deals.png">Öne Çıkanlar</button>
+            <button class="launcher-tab" type="button" data-shot="/assets/launcher/settings.png">Ayarlar</button>
+          </div>
+          <img id="nlPreviewImg" class="launcher-frame__img" src="/assets/launcher/store_home.png" alt="NopusLauncher uygulama ekran görüntüsü" />
+        </div>
+
+        <div class="launcher-info">
+          <ul class="launcher-features">
+            <li>
+              <strong>Doğrudan Başlatıcı İçi İndirme</strong>
+              Steam'e ek yük bindirmeden çoklu iş parçacığıyla canlı yüzde, MB/s hız ve Duraklat/Devam Et desteğiyle kurulum.
+            </li>
+            <li>
+              <strong>Topluluk Bulutu &amp; Oyun İstek Sistemi</strong>
+              Henüz eklenmemiş oyunları tek tıkla istek listesine gönder; yönetici eklediği anda tüm kullanıcılar için aktif olsun.
+            </li>
+            <li>
+              <strong>HWID Hesap Kilidi &amp; 1 Gün Ücretsiz Deneme</strong>
+              Her cihaz tek hesap oluşturur ve 24 saatlik deneme ile başlar. Bireysel ve Top Key anahtarlar sunucudan doğrulanır.
+            </li>
+            <li>
+              <strong>Discord Rich Presence &amp; Otomatik Güncelleyici</strong>
+              Oynadığın oyun profilinde kapak görseliyle görünür; yeni sürümler <code>version.json</code> üzerinden oyunlarını silmeden güncellenir.
+            </li>
+          </ul>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/downloads/setupnopus.msi" download="setupnopus.msi">setupnopus.msi İndir</a>
+            <a class="btn btn--secondary" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord'dan Üyelik Al</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ekran 3: Nopusbyedpi Nasıl Çalışır? -->
   <section class="section" id="nasil-calisir" aria-labelledby="how-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="how-h">İnternetini yavaşlatmaz. <span class="muted">Sadece engeli sessizce geçer.</span></h2>
+        <h2 id="how-h">Nopusbyedpi internetini yavaşlatmaz. <span class="muted">Sadece engeli sessizce geçer.</span></h2>
       </div>
       <div class="grid grid--top fill">
         <ul class="rows span-6">
@@ -219,86 +240,69 @@
     </div>
   </section>
 
-  <!-- Ekran 3: Üç hazır ayar (.ground-inverse tek koyu bant) -->
-  <section class="section ground-inverse bg-horizon" id="modlar" aria-labelledby="modes-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="modes-h">Üç hazır ayar. <span class="muted">Karışık kod yok, tek tuşla değiştir.</span></h2>
-      </div>
-      <div class="mode-grid">
-        <article class="mode-card">
-          <div class="mode-card__top">
-            <h3>Otomatik</h3>
-            <span class="n-chip">Varsayılan</span>
-          </div>
-          <p>İndirdiğin gibi seçili gelir. Çoğu ev ve mobil internette Discord, Roblox ve diğer yasaklı siteleri ayar yapmadan açar.</p>
-          <div class="mode-card__note">Günlük kullanım için önerilen seçim</div>
-        </article>
-
-        <article class="mode-card">
-          <div class="mode-card__top">
-            <h3>Oyun Modu</h3>
-            <span class="n-chip">Sıfır Ping</span>
-          </div>
-          <p>Oyun içi verilere ve ses kanallarına hiç dokunmaz. Valorant, Roblox veya sesli sohbet açıkken gecikme yaşamazsın.</p>
-          <div class="mode-card__note">Oyuncular için en hafif seçenek</div>
-        </article>
-
-        <article class="mode-card">
-          <div class="mode-card__top">
-            <h3>Güçlü Mod</h3>
-            <span class="n-chip">Katı Ağlar</span>
-          </div>
-          <p>İlk iki modun açamadığı çok sıkı yurt, şirket veya bazı fiber internetlerde engeli geçmek için ek bölme uygular.</p>
-          <div class="mode-card__note">Sıkı engelli bağlantılar için</div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Ekran 4: İndirmeler (.exe ve .apk) -->
+  <!-- Ekran 4: İndirmeler (.msi, .exe ve .apk) -->
   <section class="section" id="indirmeler" style="--hm: 2" aria-labelledby="dl-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="dl-h">Bilgisayara veya telefona indir. <span class="muted">Tamamen ücretsizdir, hesap veya reklam yok.</span></h2>
+        <h2 id="dl-h">Tüm sürümleri indir. <span class="muted">Doğrudan CDN ve ham GitHub bağlantılarıyla.</span></h2>
       </div>
       <div class="dl-grid">
+        <article class="dl-card dl-card--featured">
+          <div class="dl-card__head">
+            <h3>NopusLauncher (Windows)</h3>
+            <span class="dl-card__size">v5.0.0 (.msi) · x64</span>
+          </div>
+          <ul class="dl-card__list">
+            <li>Tek tıkla Windows Installer (<code>setupnopus.msi</code>) kurulumu ve oyunları korumalı otomatik güncelleme.</li>
+            <li>Doğrudan indirme motoru, 52+ oyun vitrini, topluluk key bulutu ve Discord RPC entegrasyonu.</li>
+            <li>İlk kayıt olan cihazlarda 1 günlük ücretsiz deneme aboneliği dahildir.</li>
+          </ul>
+          <div class="dl-hash">
+            <code id="nlShaCode">SHA-256: Yükleniyor / version.json üzerinden doğrulayın</code>
+            <button class="dl-copy" type="button" data-copy="https://api.nopusdevelopment.com.tr/version.json">JSON Link</button>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/downloads/setupnopus.msi" download="setupnopus.msi">Kurulum İndir (.msi)</a>
+            <a class="btn btn--secondary" href="https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/setupnopus.msi" target="_blank" rel="noopener">GitHub Raw MSI</a>
+          </div>
+        </article>
+
         <article class="dl-card">
           <div class="dl-card__head">
-            <h3>Bilgisayar için (Windows)</h3>
+            <h3>Nopusbyedpi (Windows)</h3>
             <span class="dl-card__size">v1.1.0 (.exe) · 1,55 MB</span>
           </div>
           <ul class="dl-card__list">
             <li>Kurulum istemez; indirip tıkladığında sağ altta saatin yanına gelir.</li>
             <li>Başka bilgisayara attığında da eksik dosya hatası vermeden direkt açılır.</li>
-            <li>İstersen bilgisayar her açıldığında kendiliğinden açılıp bağlanır.</li>
+            <li>Discord ve Roblox için Oyun Modu &amp; GuardPass dahildir.</li>
           </ul>
           <div class="dl-hash">
             <code>SHA-256: abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575</code>
             <button class="dl-copy" type="button" data-copy="abfc483890345d57b5498d893af4d57ffedd8e36e6347d0c335ecd3dc4eb5575">Kopyala</button>
           </div>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">Windows İndir (.exe)<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--primary" href="/downloads/nopusbyedpi.exe" download="nopusbyedpi.exe">Windows İndir (.exe)</a>
             <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.1/nopusbyedpi.exe" target="_blank" rel="noopener">GitHub Yedek</a>
           </div>
         </article>
 
         <article class="dl-card">
           <div class="dl-card__head">
-            <h3>Telefon için (Android)</h3>
+            <h3>Nopusbyedpi (Android)</h3>
             <span class="dl-card__size">v1.1.1 · 901 KB</span>
           </div>
           <ul class="dl-card__list">
             <li>Telefonu rootlamana gerek yoktur; normal uygulama gibi kurulur.</li>
             <li>Bağlandığında Wi-Fi ve diğer normal uygulamalar kesintisiz devam eder.</li>
-            <li>İzin verdikten sonra açılan tek tuşa basman yeterli, telefon kapanıp açılınca otomatik devam edebilir.</li>
+            <li>Otomatik bağlanma desteğiyle tek dokunuşta çalışır.</li>
           </ul>
           <div class="dl-hash">
             <code>SHA-256: 0621a69552534280b2ffb2a55f05585c0287708454b67f96e76ba600d146efac</code>
             <button class="dl-copy" type="button" data-copy="0621a69552534280b2ffb2a55f05585c0287708454b67f96e76ba600d146efac">Kopyala</button>
           </div>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/nopusbyedpi-v1.1.1.apk" download="nopusbyedpi-v1.1.1.apk">Android İndir (.apk)<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--primary" href="/downloads/nopusbyedpi-v1.1.1.apk" download="nopusbyedpi-v1.1.1.apk">Android İndir (.apk)</a>
             <a class="btn btn--secondary" href="https://github.com/Samettr08/Nopusbyedpi/releases/download/v1.1.1/nopusbyedpi-v1.1.1.apk" target="_blank" rel="noopener">GitHub Yedek</a>
           </div>
         </article>
@@ -310,12 +314,35 @@
   <section class="section ground-surface" id="projeler" style="--hm: 2" aria-labelledby="proj-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="proj-h">Projelerimiz. <span class="muted">Nopus Development tarafından geliştirilen ücretsiz ve açık kaynaklı Windows &amp; Android araçları.</span></h2>
+        <h2 id="proj-h">Projelerimiz. <span class="muted">Nopus Development tarafından geliştirilen masaüstü ve mobil araçlar.</span></h2>
       </div>
-      <div class="proj-grid proj-grid--two">
+      <div class="proj-grid">
+        <article class="proj-card proj-card--awx">
+          <div class="proj-card__top">
+            <h3>NopusLauncher</h3>
+            <span class="n-chip">v5.0.0 · MSI</span>
+          </div>
+          <img class="awx-preview" src="/assets/launcher/library_game.png" alt="NopusLauncher kütüphane ve indirme arayüzü" loading="lazy" />
+          <p>Rust + WebView2 motoru üzerinde çalışan oyun başlatıcısı, doğrudan CDN indiricisi, DLC/EXE yöneticisi ve bulut abonelik sistemi.</p>
+          <div class="awx-tags">
+            <span class="awx-tag">Rust + WebView2</span>
+            <span class="awx-tag">Doğrudan İndirici</span>
+            <span class="awx-tag">Discord RPC</span>
+          </div>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/downloads/setupnopus.msi" download="setupnopus.msi">setupnopus.msi İndir</a>
+            <a class="btn btn--secondary" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord</a>
+          </div>
+        </article>
+
         <a class="proj-card" href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">
-          <div class="proj-card__top"><h3>Nopusbyedpi</h3><span class="n-chip">Windows v1.1.0 · Android v1.1.1</span></div>
-          <p>Discord, Roblox ve benzeri engelli site ile oyunları internet hızını düşürmeden açan ücretsiz, açık kaynak araç.</p>
+          <div class="proj-card__top"><h3>Nopusbyedpi</h3><span class="n-chip">Win v1.1.0 · Android v1.1.1</span></div>
+          <p>Discord, Roblox ve benzeri engelli site ile oyunları internet hızını düşürmeden açan ücretsiz, açık kaynak DPI bypass aracı.</p>
+          <div class="awx-tags">
+            <span class="awx-tag">Sıfır Ping Oyun Modu</span>
+            <span class="awx-tag">GuardPass</span>
+            <span class="awx-tag">Rootsuz Android</span>
+          </div>
           <span class="proj-card__foot">GitHub deposunu ve kaynak kodlarını aç →</span>
         </a>
 
@@ -332,15 +359,10 @@
           <div class="awx-tags">
             <span class="awx-tag">Sıvı &amp; Buzlu Cam</span>
             <span class="awx-tag">Dinamik Ada</span>
-            <span class="awx-tag">Görev Çubuğu Modları</span>
-            <span class="awx-tag">Gömülü DLL (Taşınabilir)</span>
-          </div>
-          <div class="dl-hash">
-            <code>SHA-256: c7aeeb8029254742cb1a6ef9fd74683d2d63033cd9b3c8b3635a8bcef961424a</code>
-            <button class="dl-copy" type="button" data-copy="c7aeeb8029254742cb1a6ef9fd74683d2d63033cd9b3c8b3635a8bcef961424a">Kopyala</button>
+            <span class="awx-tag">Görev Çubuğu</span>
           </div>
           <div class="btn-row">
-            <a class="btn btn--primary" href="/downloads/setupAwx.exe" download="setupAwx.exe">setupAwx.exe İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+            <a class="btn btn--primary" href="/downloads/setupAwx.exe" download="setupAwx.exe">setupAwx.exe İndir</a>
             <a class="btn btn--secondary" href="https://github.com/Samettr08/awx" target="_blank" rel="noopener">GitHub</a>
           </div>
         </article>
@@ -356,20 +378,20 @@
       </div>
       <div class="faq faq-list">
         <div class="faq-item">
-          <h3>İnternetim yavaşlar mı veya pingim yükselir mi?</h3>
+          <h3>NopusLauncher'da ücretsiz deneme ve abonelik nasıl işler?</h3>
+          <p>Uygulamayı ilk kez kurup kayıt olan her bilgisayara HWID eşleşmesiyle otomatik <strong>1 gün ücretsiz üyelik</strong> verilir. Süre dolduğunda lisans anahtarı için <a href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord sunucumuzdan</a> iletişime geçebilirsiniz.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Aradığım oyun sistemde yoksa ne yapabilirim?</h3>
+          <p>NopusLauncher içinden eksik oyunu tek tıkla istek listesine ekleyebilirsiniz. Yöneticilerimiz eklediğinde tüm kullanıcıların kütüphanesinde anında kullanılabilir olur.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Otomatik güncellemede mevcut oyunlarım silinir mi?</h3>
+          <p>Hayır. Yeni MSI sürümü kurulduğunda yalnızca başlatıcı güncellenir; indirdiğiniz oyunlar, modlar ve klasör ayarlarınız korunur.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Nopusbyedpi internetimi yavaşlatır mı?</h3>
           <p>Hayır. Yabancı bir VPN sunucusuna bağlanmadığı için kendi internet hızın aynen kalır. Oyun Modu seçiliyken ping yükselmez.</p>
-        </div>
-        <div class="faq-item">
-          <h3>Başka bilgisayarda eksik dosya hatası verir mi?</h3>
-          <p>Vermez. Çalışması için gereken her şey tek <code>.exe</code> dosyasının içine gömülüdür; Windows 10 ve 11 olan her bilgisayarda direkt açılır.</p>
-        </div>
-        <div class="faq-item">
-          <h3>Telefona kurarken root atmak gerekir mi?</h3>
-          <p>Hayır. Android telefonun kendi normal bağlantı iznini kullanır, cihazın garantisini bozacak hiçbir işlem yapmaz.</p>
-        </div>
-        <div class="faq-item">
-          <h3>Verilerimi topluyor mu, güvenilir mi?</h3>
-          <p>Hiçbir şifre, mesaj veya geçmiş kaydı toplamaz. Tüm kodlar herkesin görebilmesi için GitHub üzerinden açık kaynak paylaşılır.</p>
         </div>
       </div>
     </div>
@@ -380,10 +402,10 @@
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">Sürümü indir ve kullanmaya başla</h2>
-        <p>Ücretsiz, reklamsız ve kurulum gerektirmez.</p>
+        <h2 id="close-h">NopusLauncher'ı indir ve topluluğa katıl</h2>
+        <p>Discord sunucumuzdan destek ve lisans anahtarı alabilirsiniz.</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="#indirmeler">Sürümü İndir<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord Sunucusuna Katıl</a>
     </div>
     <div class="closing__links">
       <div class="grid">
@@ -392,30 +414,30 @@
             <img class="nav__logo-img" src="/assets/logo.png" width="24" height="24" alt="" />
             <span>Nopus Development</span>
           </a>
-          <p class="footer__lede">Bilgisayar ve telefonlar için sade engel aşma aracı.</p>
+          <p class="footer__lede">NopusLauncher, Nopusbyedpi ve Awx geliştirme merkezi.</p>
         </div>
         <div class="span-2 footer__col">
-          <h3>Uygulama</h3>
+          <h3>Uygulamalar</h3>
           <ul>
-            <li><a href="#nasil-calisir">Nasıl Çalışır</a></li>
-            <li><a href="#modlar">Modlar</a></li>
-            <li><a href="#indirmeler">İndir</a></li>
+            <li><a href="#nopuslauncher">NopusLauncher</a></li>
+            <li><a href="#nasil-calisir">Nopusbyedpi</a></li>
+            <li><a href="#projeler">Awx</a></li>
           </ul>
         </div>
         <div class="span-2 footer__col">
           <h3>Kaynaklar</h3>
           <ul>
-            <li><a href="#projeler">Projelerimiz</a></li>
-            <li><a href="#sorular">Sık Sorulanlar</a></li>
-            <li><a href="/api/release">Sürüm JSON</a></li>
+            <li><a href="/version.json">Launcher Sürüm JSON</a></li>
+            <li><a href="/api/release">Nopusbyedpi JSON</a></li>
+            <li><a href="/admin">Yönetim Paneli</a></li>
           </ul>
         </div>
         <div class="span-4 footer__col">
-          <h3>GitHub</h3>
+          <h3>Bağlantılar</h3>
           <ul>
-            <li><a href="https://github.com/Samettr08" target="_blank" rel="noopener">nopusdeveloper Profili</a></li>
+            <li><a href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener">Discord Topluluğu</a></li>
+            <li><a href="https://github.com/Samettr08" target="_blank" rel="noopener">Samettr08 GitHub</a></li>
             <li><a href="https://github.com/Samettr08/Nopusbyedpi" target="_blank" rel="noopener">Nopusbyedpi Deposu</a></li>
-            <li><a href="https://github.com/Samettr08/Nopusbyedpi/releases" target="_blank" rel="noopener">Tüm Sürümler</a></li>
           </ul>
         </div>
       </div>

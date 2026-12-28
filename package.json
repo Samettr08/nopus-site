@@ -1,0 +1,10 @@
+{
+  "name": "nopus-site",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Nopus Development web portal, API gateway, admin panel, and release hub",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nopus Admin — Lisans &amp; Kullanıcı Yönetimi</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <!-- Giriş Ekranı -->
+  <section id="loginView" class="login-screen">
+    <form id="loginForm" class="login-card">
+      <div class="row" style="margin-bottom:14px;">
+        <img src="/assets/logo.png" width="32" height="32" style="border-radius:8px" alt="Nopus" />
+        <div>
+          <div style="font-weight:700;font-size:17px;">Nopus Yönetim Merkezi</div>
+          <div style="font-size:12px;color:var(--muted);">/admin · /getkey · /log korumalı giriş</div>
+        </div>
+      </div>
+      <div id="loginError" class="alert alert-err hidden"></div>
+      <div class="field">
+        <label for="adminUser">Yönetici Kullanıcı Adı</label>
+        <input id="adminUser" class="input" type="text" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="adminPass">Şifre</label>
+        <input id="adminPass" class="input" type="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Güvenli Giriş Yap</button>
+      <div style="margin-top:14px;font-size:12px;color:var(--muted);text-align:center;">
+        Brute-force koruması &amp; 15 dk hareketsizlik zaman aşımı aktiftir.<br />
+        <a href="/" style="color:#93c5fd;">← Ana Siteye Dön</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Ana Panel -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <img src="/assets/logo.png" alt="Nopus" />
+          <span>Nopus Yönetim</span>
+          <span class="brand-badge">/admin</span>
+        </div>
+        <nav class="navtabs">
+          <a class="navtab active" href="/admin">Kullanıcı &amp; Lisanslar</a>
+          <a class="navtab" href="/getkey">Key Ekle (.lua)</a>
+          <a class="navtab" href="/log">İstek &amp; Loglar</a>
+          <a class="navtab" href="/" target="_blank">Siteye Git</a>
+        </nav>
+        <div class="topbar__right">
+          <span id="timeoutPill" class="timeout-pill">Zaman Aşımı: 15:00</span>
+          <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">Çıkış</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toastBox" class="alert hidden"></div>
+
+      <section class="stats-grid" id="statsGrid">
+        <div class="stat-box"><div class="stat-label">Kayıtlı Kullanıcı</div><div class="stat-val" id="stUsers">-</div></div>
+        <div class="stat-box"><div class="stat-label">Aktif Abonelik</div><div class="stat-val" id="stActive">-</div></div>
+        <div class="stat-box"><div class="stat-label">Yasaklı Hesap</div><div class="stat-val" id="stBanned">-</div></div>
+        <div class="stat-box"><div class="stat-label">Lisans Anahtarı</div><div class="stat-val" id="stKeys">-</div></div>
+        <div class="stat-box"><div class="stat-label">Bulut Oyunları (.lua)</div><div class="stat-val" id="stGames">-</div></div>
+        <div class="stat-box"><div class="stat-label">Bekleyen Oyun İsteği</div><div class="stat-val" id="stReqs">-</div></div>
+      </section>
+
+      <div class="grid-2">
+        <!-- Lisans Anahtarı Üretici -->
+        <section class="card">
+          <h2 class="card-title">Lisans Anahtarı Üret</h2>
+          <p class="card-sub">Süre, anahtar kullanıcı tarafından girildiği anda sunucuda başlar. Bireysel key tek HWID'e kilitlenir.</p>
+          <form id="keyForm">
+            <div class="field">
+              <label>Üretim Modu</label>
+              <div class="row">
+                <select id="keyMode" class="select" style="flex:1">
+                  <option value="random">Rastgele Üret (NOPUS-...)</option>
+                  <option value="custom">Kendim Yazayım (Özel Kod)</option>
+                </select>
+                <select id="keyType" class="select" style="flex:1">
+                  <option value="individual">Bireysel Key (1 Cihaz / Tek Kullanım)</option>
+                  <option value="top">Top Key (Çoklu Kullanım)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="customCodeWrap" class="field hidden">
+              <label for="customCode">Özel Anahtar Kodu (ör. 2026key)</label>
+              <input id="customCode" class="input mono" type="text" placeholder="2026key" />
+            </div>
+
+            <div id="randomCountWrap" class="field">
+              <label for="keyCount">Üretilecek Adet</label>
+              <input id="keyCount" class="input" type="number" min="1" max="50" value="1" />
+            </div>
+
+            <div id="topLimitWrap" class="field hidden">
+              <label for="maxUses">Top Key Maksimum Kullanım (-1 = Sınırsız)</label>
+              <input id="maxUses" class="input" type="number" min="-1" max="10000" value="10" />
+            </div>
+
+            <div class="field">
+              <label>Abonelik Süresi (Gün · Saat · Dakika)</label>
+              <div class="row-3">
+                <input id="durDays" class="input" type="number" min="0" value="30" placeholder="Gün" title="Gün" />
+                <input id="durHours" class="input" type="number" min="0" max="23" value="0" placeholder="Saat" title="Saat" />
+                <input id="durMins" class="input" type="number" min="0" max="59" value="0" placeholder="Dakika" title="Dakika" />
+              </div>
+              <div class="row" style="margin-top:8px;">
+                <button type="button" class="btn btn-sm preset-btn" data-d="1" data-h="0" data-m="0">1 Gün</button>
+                <button type="button" class="btn btn-sm preset-btn" data-d="2" data-h="2" data-m="2">2g 2s 2dk</button>
+                <button type="button" class="btn btn-sm preset-btn" data-d="7" data-h="0" data-m="0">7 Gün</button>
+                <button type="button" class="btn btn-sm preset-btn" data-d="30" data-h="0" data-m="0">30 Gün</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="keyNote">Not (Opsiyonel)</label>
+              <input id="keyNote" class="input" type="text" placeholder="Ör. Discord çekiliş / VIP" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Anahtarı Oluştur</button>
+          </form>
+
+          <div id="createdKeysOut" class="alert alert-ok hidden" style="margin-top:14px;"></div>
+        </section>
+
+        <!-- Kullanıcılar -->
+        <section class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+            <div>
+              <h2 class="card-title">Kullanıcılar &amp; HWID Kontrolü</h2>
+              <p class="card-sub" style="margin:0;">Her cihaz tek hesap açabilir. Banlama veya süre tanımlamayı buradan yapın.</p>
+            </div>
+            <input id="userSearch" class="input" style="max-width:230px;" placeholder="Kullanıcı veya HWID ara..." />
+          </div>
+          <div class="table-wrap" style="max-height:460px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kullanıcı</th>
+                  <th>HWID</th>
+                  <th>Kalan Süre</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Lisanslar Tablosu -->
+      <section class="card" style="margin-top:18px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">Üretilen Lisans Anahtarları</h2>
+            <p class="card-sub" style="margin:0;">Tek kullanımlık bireysel anahtarlar ve çoklu Top Key durumları</p>
+          </div>
+          <button id="refreshBtn" class="btn btn-sm" type="button">Yenile</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Anahtar Kodu</th>
+                <th>Tür</th>
+                <th>Tanımlı Süre</th>
+                <th>Kullanım</th>
+                <th>Kilitli HWID / Kullanan</th>
+                <th>Not</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="keysBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Süre / İşlem Modal -->
+  <div id="userModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 id="modalTitle" class="card-title" style="margin-bottom:6px;">Kullanıcı İşlemi</h3>
+      <p id="modalSub" class="card-sub"></p>
+      <div id="modalBody"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px;">
+        <button id="modalCancel" class="btn btn-sm" type="button">İptal</button>
+        <button id="modalSave" class="btn btn-sm btn-primary" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let idleDeadline = 0;
+    let modalHandler = null;
+
+    function showToast(msg, ok = true) {
+      const box = $("toastBox");
+      box.textContent = msg;
+      box.className = `alert ${ok ? "alert-ok" : "alert-err"}`;
+      setTimeout(() => box.classList.add("hidden"), 5000);
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, credentials: "include", headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && !url.includes("/login")) {
+        $("appView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        throw new Error(data.error || "Oturum zaman aşımına uğradı");
+      }
+      if (!res.ok) throw new Error(data.error || "İşlem başarısız");
+      idleDeadline = Math.floor(Date.now() / 1000) + 900;
+      return data;
+    }
+
+    setInterval(() => {
+      if (!idleDeadline) return;
+      const rem = Math.max(0, idleDeadline - Math.floor(Date.now() / 1000));
+      const m = String(Math.floor(rem / 60)).padStart(2, "0");
+      const s = String(rem % 60).padStart(2, "0");
+      $("timeoutPill").textContent = `Zaman Aşımı: ${m}:${s}`;
+      if (rem === 0) {
+        $("appView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        $("loginError").textContent = "15 dakika hareketsizlik nedeniyle yönetici oturumu kapatıldı.";
+        $("loginError").classList.remove("hidden");
+        idleDeadline = 0;
+      }
+    }, 1000);
+
+    async function loadAll() {
+      const [ov, us, ks] = await Promise.all([
+        api("/api/admin/overview"),
+        api(`/api/admin/users?q=${encodeURIComponent($("userSearch").value.trim())}`),
+        api("/api/admin/keys")
+      ]);
+      const st = ov.stats;
+      $("stUsers").textContent = st.users_total;
+      $("stActive").textContent = st.users_active;
+      $("stBanned").textContent = st.users_banned;
+      $("stKeys").textContent = `${st.keys_total} (${st.keys_unused} boş)`;
+      $("stGames").textContent = st.community_games;
+      $("stReqs").textContent = st.pending_requests;
+
+      renderUsers(us.users || []);
+      renderKeys(ks.keys || []);
+    }
+
+    function renderUsers(users) {
+      const tbody = $("usersBody");
+      if (!users.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);text-align:center;">Kayıtlı kullanıcı bulunamadı</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = users.map((u) => {
+        const badge = u.is_banned
+          ? `<span class="badge badge-bad">YASAKLI</span>`
+          : (u.remaining_seconds > 0
+            ? `<span class="badge badge-ok">${u.remaining_text}</span>`
+            : `<span class="badge badge-warn">0 Gün</span>`);
+        return `
+          <tr>
+            <td><strong>${esc(u.username)}</strong><div style="font-size:11px;color:var(--muted);">${esc(u.last_ip || "")}</div></td>
+            <td><span class="mono">${esc((u.hwid || "").slice(0, 14))}…</span></td>
+            <td>${badge}</td>
+            <td>
+              <div class="row" style="gap:4px;">
+                <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'add_time')">+Süre</button>
+                <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'set_time')">Sıfırla/Ayarla</button>
+                <button class="btn btn-sm" onclick="window.openHwidModal(${u.id}, '${esc(u.username)}', '${esc(u.hwid)}')">HWID</button>
+                ${u.is_banned
+                  ? `<button class="btn btn-sm btn-success" onclick="window.toggleBan(${u.id}, false)">Ban Aç</button>`
+                  : `<button class="btn btn-sm btn-danger" onclick="window.toggleBan(${u.id}, true)">Banla</button>`}
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderKeys(keys) {
+      const tbody = $("keysBody");
+      if (!keys.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Henüz anahtar üretilmedi</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = keys.map((k) => {
+        const maxTxt = k.max_uses === -1 ? "∞" : k.max_uses;
+        let status = `<span class="badge badge-ok">Hazır</span>`;
+        if (k.is_revoked) status = `<span class="badge badge-bad">İptal</span>`;
+        else if (k.max_uses > 0 && k.use_count >= k.max_uses) status = `<span class="badge badge-warn">Kullanıldı</span>`;
+        else if (k.use_count > 0) status = `<span class="badge badge-blue">Aktif (${k.use_count}/${maxTxt})</span>`;
+
+        return `
+          <tr>
+            <td>
+              <span class="mono" style="font-weight:600;">${esc(k.code)}</span>
+              <button class="btn btn-sm" style="margin-left:6px;padding:2px 6px;" onclick="navigator.clipboard.writeText('${esc(k.code)}')">Kopyala</button>
+            </td>
+            <td>${k.key_type === "top" ? '<span class="badge badge-blue">Top Key</span>' : '<span class="badge badge-ok">Bireysel</span>'}</td>
+            <td>${esc(k.duration_text)}</td>
+            <td class="mono">${k.use_count} / ${maxTxt}</td>
+            <td class="mono">${k.bound_hwid ? esc(k.bound_hwid.slice(0, 14) + "…") : esc(k.used_by_username || "-")}</td>
+            <td style="color:var(--muted);">${esc(k.note || "-")}</td>
+            <td>
+              ${status}
+              <button class="btn btn-sm" style="margin-left:6px;" onclick="window.toggleKeyRevoke(${k.id}, ${!k.is_revoked})">
+                ${k.is_revoked ? "Aç" : "İptal Et"}
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    window.toggleBan = async (id, doBan) => {
+      let reason = "";
+      if (doBan) {
+        reason = prompt("Yasaklama sebebini girin:", "Abonelik ihlali") || "Kural ihlali";
+      }
+      try {
+        const res = await api("/api/admin/user-update", "POST", { user_id: id, op: doBan ? "ban" : "unban", reason });
+        showToast(res.message);
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    window.toggleKeyRevoke = async (id, revoke) => {
+      try {
+        await api("/api/admin/key-revoke", "POST", { key_id: id, revoke });
+        showToast(revoke ? "Anahtar iptal edildi" : "Anahtar tekrar açıldı");
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    window.openTimeModal = (id, username, op) => {
+      $("modalTitle").textContent = op === "add_time" ? `${username} — Süre Ekle` : `${username} — Süreyi Ayarla / Sıfırla`;
+      $("modalSub").textContent = op === "set_time" ? "Tüm alanları 0 bırakırsanız abonelik anında 0 Gün olur." : "Mevcut abonelik süresinin üzerine eklenir.";
+      $("modalBody").innerHTML = `
+        <div class="row-3">
+          <div class="field"><label>Gün</label><input id="mDays" class="input" type="number" min="0" value="${op === "add_time" ? 7 : 0}" /></div>
+          <div class="field"><label>Saat</label><input id="mHours" class="input" type="number" min="0" max="23" value="0" /></div>
+          <div class="field"><label>Dakika</label><input id="mMins" class="input" type="number" min="0" max="59" value="0" /></div>
+        </div>`;
+      $("userModal").classList.add("open");
+      modalHandler = async () => {
+        const res = await api("/api/admin/user-update", "POST", {
+          user_id: id,
+          op,
+          days: Number($("mDays").value || 0),
+          hours: Number($("mHours").value || 0),
+          minutes: Number($("mMins").value || 0)
+        });
+        showToast(res.message);
+        await loadAll();
+      };
+    };
+
+    window.openHwidModal = (id, username, currentHwid) => {
+      $("modalTitle").textContent = `${username} — HWID Değiştir`;
+      $("modalSub").textContent = "Kullanıcı cihaz değiştirdiğinde yeni HWID tanımlayın.";
+      $("modalBody").innerHTML = `<div class="field"><label>Yeni HWID</label><input id="mHwid" class="input mono" value="${esc(currentHwid)}" /></div>`;
+      $("userModal").classList.add("open");
+      modalHandler = async () => {
+        const res = await api("/api/admin/user-update", "POST", {
+          user_id: id,
+          op: "set_hwid",
+          hwid: $("mHwid").value.trim()
+        });
+        showToast(res.message);
+        await loadAll();
+      };
+    };
+
+    $("modalCancel").onclick = () => $("userModal").classList.remove("open");
+    $("modalSave").onclick = async () => {
+      try {
+        if (modalHandler) await modalHandler();
+        $("userModal").classList.remove("open");
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    $("keyMode").onchange = () => {
+      const isCustom = $("keyMode").value === "custom";
+      $("customCodeWrap").classList.toggle("hidden", !isCustom);
+      $("randomCountWrap").classList.toggle("hidden", isCustom);
+    };
+    $("keyType").onchange = () => {
+      $("topLimitWrap").classList.toggle("hidden", $("keyType").value !== "top");
+    };
+    document.querySelectorAll(".preset-btn").forEach((b) => {
+      b.onclick = () => {
+        $("durDays").value = b.dataset.d;
+        $("durHours").value = b.dataset.h;
+        $("durMins").value = b.dataset.m;
+      };
+    });
+
+    $("keyForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("/api/admin/key-create", "POST", {
+          mode: $("keyMode").value,
+          key_type: $("keyType").value,
+          custom_code: $("customCode").value.trim(),
+          count: Number($("keyCount").value || 1),
+          max_uses: Number($("maxUses").value || 10),
+          days: Number($("durDays").value || 0),
+          hours: Number($("durHours").value || 0),
+          minutes: Number($("durMins").value || 0),
+          note: $("keyNote").value.trim()
+        });
+        $("createdKeysOut").innerHTML = `<strong>Üretildi (${esc(res.duration_text)}):</strong><br><span class="mono">${res.codes.map(esc).join("<br>")}</span>`;
+        $("createdKeysOut").classList.remove("hidden");
+        showToast(res.message);
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    $("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      $("loginError").classList.add("hidden");
+      try {
+        await api("/api/admin/login", "POST", {
+          username: $("adminUser").value.trim(),
+          password: $("adminPass").value
+        });
+        $("loginView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        await loadAll();
+      } catch (err) {
+        $("loginError").textContent = err.message;
+        $("loginError").classList.remove("hidden");
+      }
+    };
+
+    $("logoutBtn").onclick = async () => {
+      await fetch("/api/admin/logout", { credentials: "include" });
+      location.reload();
+    };
+    $("refreshBtn").onclick = () => loadAll().catch((e) => showToast(e.message, false));
+    $("userSearch").oninput = () => {
+      clearTimeout(window._uTimer);
+      window._uTimer = setTimeout(() => loadAll().catch(() => {}), 250);
+    };
+
+    // Session boot check
+    (async () => {
+      try {
+        const s = await api("/api/admin/session");
+        if (s.authenticated) {
+          idleDeadline = s.idle_until;
+          $("loginView").classList.add("hidden");
+          $("appView").classList.remove("hidden");
+          await loadAll();
+        }
+      } catch {
+        // Login stays visible
+      }
+    })();
+  </script>
+</body>
+</html>

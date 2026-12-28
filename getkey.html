@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nopus GetKey — .lua DepotKey &amp; DLC Ekleme</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <section id="gateView" class="login-screen">
+    <div class="login-card" style="text-align:center;">
+      <img src="/assets/logo.png" width="38" height="38" style="border-radius:8px;margin-bottom:10px;" alt="Nopus" />
+      <h2 class="card-title">Yönetici Girişi Gerekli</h2>
+      <p class="card-sub"><code>/getkey</code> sayfası yalnızca yetkili yöneticilere açıktır.</p>
+      <a href="/admin" class="btn btn-primary" style="width:100%;">/admin Üzerinden Giriş Yap</a>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <img src="/assets/logo.png" alt="Nopus" />
+          <span>Nopus Key Yönetimi</span>
+          <span class="brand-badge">/getkey</span>
+        </div>
+        <nav class="navtabs">
+          <a class="navtab" href="/admin">Kullanıcı &amp; Lisanslar</a>
+          <a class="navtab active" href="/getkey">Key Ekle (.lua)</a>
+          <a class="navtab" href="/log">İstek &amp; Loglar</a>
+          <a class="navtab" href="/" target="_blank">Siteye Git</a>
+        </nav>
+        <div class="topbar__right">
+          <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">Çıkış</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toastBox" class="alert hidden"></div>
+
+      <div class="grid-2">
+        <section class="card">
+          <h2 class="card-title">.lua Dosyasını Sürükle veya Yapıştır</h2>
+          <p class="card-sub">Algoritma içindeki DepotKey, Manifest ID, AppID ve DLC kayıtlarını ayıklayıp bulut veritabanına işler.</p>
+
+          <div id="dropzone" class="dropzone">
+            <div style="font-weight:600;margin-bottom:4px;">.lua dosyasını buraya sürükleyip bırakın</div>
+            <div style="font-size:12px;color:var(--muted);">veya tıklayıp bilgisayarınızdan seçin (ör. 1245620.lua)</div>
+            <input id="fileInput" type="file" accept=".lua,.txt" class="hidden" />
+          </div>
+
+          <div class="row" style="margin-top:14px;">
+            <div class="field" style="flex:1;margin:0;">
+              <label for="appIdInput">Steam AppID</label>
+              <input id="appIdInput" class="input mono" type="number" placeholder="ör. 1245620" />
+            </div>
+            <button id="steamLookupBtn" type="button" class="btn" style="margin-top:19px;">Steam'den Bilgileri Çek</button>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="luaInput">Ham .lua İçeriği</label>
+            <textarea id="luaInput" class="textarea" placeholder="addappid(1245620)&#10;addappid(1245621, 1, &quot;...&quot;)&#10;setManifestid(1245621, &quot;...&quot;)"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Ayıklanan Oyun &amp; Depot Önizlemesi</h2>
+          <p class="card-sub">Kaydettiğinizde bekleyen kullanıcı istekleri otomatik olarak "Eklendi" olur.</p>
+
+          <div id="previewCard" class="row" style="align-items:flex-start;margin-bottom:14px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;">
+            <img id="pvImg" src="/assets/logo.png" style="width:138px;height:64px;object-fit:cover;border-radius:6px;background:#111;" alt="Kapak" />
+            <div style="flex:1;min-width:0;">
+              <div class="field" style="margin-bottom:6px;">
+                <input id="gameNameInput" class="input" placeholder="Oyun Adı (otomatik veya elle)" />
+              </div>
+              <div class="row" style="gap:6px;">
+                <span id="pvDepotBadge" class="badge badge-blue">0 Depot</span>
+                <span id="pvDlcBadge" class="badge badge-ok">0 DLC</span>
+                <span id="pvStatusBadge" class="badge badge-warn hidden">İstek Bekliyor</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="gameGenres">Türler</label>
+            <input id="gameGenres" class="input" placeholder="Aksiyon · RYO · Macera" />
+          </div>
+
+          <div class="field">
+            <label>Ayıklanan Depot Anahtarları</label>
+            <div id="parsedDepotsList" class="table-wrap" style="max-height:175px;overflow:auto;padding:8px;font-family:var(--mono);font-size:11.5px;color:var(--muted);">
+              Henüz .lua yüklenmedi
+            </div>
+          </div>
+
+          <button id="saveKeyBtn" type="button" class="btn btn-primary" style="width:100%;">Veritabanına Kaydet ve Yayınla</button>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top:18px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">Bulut Veritabanındaki Oyunlar</h2>
+            <p class="card-sub" style="margin:0;">NopusLauncher kullanıcılarının doğrudan ekleyebildiği yeni oyunlar</p>
+          </div>
+          <button id="reloadGamesBtn" class="btn btn-sm" type="button">Yenile</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>AppID</th>
+                <th>Oyun</th>
+                <th>Depot</th>
+                <th>DLC</th>
+                <th>Ekleyen</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="gamesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    let lastFilename = "";
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showToast(msg, ok = true) {
+      const box = $("toastBox");
+      box.textContent = msg;
+      box.className = `alert ${ok ? "alert-ok" : "alert-err"}`;
+      setTimeout(() => box.classList.add("hidden"), 5500);
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, credentials: "include", headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        $("appView").classList.add("hidden");
+        $("gateView").classList.remove("hidden");
+        throw new Error(data.error || "Oturum gerekli");
+      }
+      if (!res.ok) throw new Error(data.error || "İşlem başarısız");
+      return data;
+    }
+
+    function parseLuaPreview() {
+      const text = $("luaInput").value || "";
+      const lines = text.split(/\r?\n/);
+      const depots = [];
+      const keyless = [];
+      const seen = new Set();
+
+      for (const raw of lines) {
+        const line = raw.split("--")[0].trim();
+        if (!line) continue;
+        const m3 = line.match(/addappid\s*\(\s*(\d+)\s*,\s*\d+\s*,\s*["']([a-fA-F0-9]{32,128})["']\s*\)/i);
+        const m2 = line.match(/addappid\s*\(\s*(\d+)\s*,\s*["']([a-fA-F0-9]{32,128})["']\s*\)/i);
+        if (m3 || m2) {
+          const m = m3 || m2;
+          const id = Number(m[1]);
+          if (!seen.has(id)) { seen.add(id); depots.push({ id, key: m[2] }); }
+          continue;
+        }
+        const m1 = line.match(/addappid\s*\(\s*(\d+)/i);
+        if (m1) {
+          const id = Number(m1[1]);
+          if (id > 0 && !keyless.includes(id)) keyless.push(id);
+        }
+      }
+
+      if (!$("appIdInput").value && keyless.length > 0) {
+        $("appIdInput").value = keyless[0];
+        lookupSteam(keyless[0]);
+      } else if (!$("appIdInput").value && lastFilename) {
+        const fm = lastFilename.match(/(\d{4,9})/);
+        if (fm) { $("appIdInput").value = fm[1]; lookupSteam(fm[1]); }
+      }
+
+      const mainId = Number($("appIdInput").value || 0);
+      const dlcs = keyless.filter((x) => x !== mainId && !seen.has(x));
+
+      $("pvDepotBadge").textContent = `${depots.length} Depot`;
+      $("pvDlcBadge").textContent = `${dlcs.length} DLC`;
+      $("parsedDepotsList").innerHTML = depots.length
+        ? depots.map((d) => `<div>Depot <b>${d.id}</b>: ${esc(d.key.slice(0, 24))}…</div>`).join("")
+        : "Henüz geçerli depot anahtarı bulunamadı";
+    }
+
+    async function lookupSteam(id) {
+      if (!id) return;
+      try {
+        const res = await api(`/api/getkey/steam-lookup?appid=${encodeURIComponent(id)}`);
+        if (res.steam) {
+          if (!$("gameNameInput").value || $("gameNameInput").value.startsWith("Steam App ")) {
+            $("gameNameInput").value = res.steam.name || "";
+          }
+          $("pvImg").src = res.steam.header_image || "/assets/logo.png";
+          $("gameGenres").value = res.steam.genres || "";
+        }
+        $("pvStatusBadge").classList.toggle("hidden", !res.has_pending_request);
+      } catch {}
+    }
+
+    async function loadGames() {
+      const res = await api("/api/getkey/games");
+      const list = res.games || [];
+      const tbody = $("gamesBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;">Henüz buluta oyun eklenmedi</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((g) => `
+        <tr>
+          <td class="mono">${g.appid}</td>
+          <td><strong>${esc(g.name)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(g.genres || "")}</div></td>
+          <td><span class="badge badge-blue">${g.depot_count}</span></td>
+          <td><span class="badge badge-ok">${g.dlc_count}</span></td>
+          <td>${esc(g.added_by)}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="window.deleteGame(${g.appid})">Sil</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.deleteGame = async (appid) => {
+      if (!confirm(`${appid} kaydını silmek istediğinize emin misiniz?`)) return;
+      try {
+        await api("/api/getkey/delete", "POST", { appid });
+        showToast(`${appid} silindi`);
+        await loadGames();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    const dz = $("dropzone");
+    dz.onclick = () => $("fileInput").click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = async (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      const f = e.dataTransfer?.files?.[0];
+      if (!f) return;
+      lastFilename = f.name;
+      $("luaInput").value = await f.text();
+      $("appIdInput").value = "";
+      $("gameNameInput").value = "";
+      parseLuaPreview();
+    };
+    $("fileInput").onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      lastFilename = f.name;
+      $("luaInput").value = await f.text();
+      $("appIdInput").value = "";
+      $("gameNameInput").value = "";
+      parseLuaPreview();
+    };
+    $("luaInput").oninput = parseLuaPreview;
+    $("steamLookupBtn").onclick = () => lookupSteam($("appIdInput").value.trim());
+
+    $("saveKeyBtn").onclick = async () => {
+      try {
+        const res = await api("/api/getkey/save", "POST", {
+          appid: Number($("appIdInput").value || 0),
+          name: $("gameNameInput").value.trim(),
+          genres: $("gameGenres").value.trim(),
+          header_image: $("pvImg").src,
+          raw_lua: $("luaInput").value,
+          filename: lastFilename
+        });
+        showToast(res.message);
+        await loadGames();
+      } catch (e) {
+        showToast(e.message, false);
+      }
+    };
+
+    $("reloadGamesBtn").onclick = () => loadGames().catch((e) => showToast(e.message, false));
+    $("logoutBtn").onclick = async () => {
+      await fetch("/api/admin/logout", { credentials: "include" });
+      location.href = "/admin";
+    };
+
+    (async () => {
+      try {
+        await api("/api/admin/session");
+        $("gateView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        const params = new URLSearchParams(location.search);
+        const qAppId = params.get("appid");
+        const qName = params.get("name");
+        if (qAppId) {
+          $("appIdInput").value = qAppId;
+          if (qName) $("gameNameInput").value = qName;
+          lookupSteam(qAppId);
+        }
+        await loadGames();
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

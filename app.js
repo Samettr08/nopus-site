@@ -1,4 +1,4 @@
-// Canlı etkileşimli Nopusbyedpi penceresi ve kopyalama butonları
+// Nopus Development interactive UI & screenshot switcher
 
 (() => {
   const powerBtn = document.getElementById('simPower');
@@ -85,6 +85,26 @@
       render();
     });
   });
+
+  // NopusLauncher screenshot tabs
+  const shotTabs = [...document.querySelectorAll('.launcher-tab')];
+  const nlImg = document.getElementById('nlPreviewImg');
+  shotTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      shotTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+      if (nlImg && tab.dataset.shot) {
+        nlImg.src = tab.dataset.shot;
+      }
+    });
+  });
+
+  // Populate live SHA-256 from /version.json if available
+  fetch('/version.json').then((r) => r.ok ? r.json() : null).then((v) => {
+    const el = document.getElementById('nlShaCode');
+    if (el && v?.sha256) {
+      el.textContent = `SHA-256: ${v.sha256}`;
+    }
+  }).catch(() => {});
 
   document.querySelectorAll('.dl-copy').forEach((btn) => {
     btn.addEventListener('click', async () => {

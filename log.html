@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nopus Log — Oyun İstekleri &amp; Güvenlik Olayları</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin.css" />
+</head>
+<body>
+  <section id="gateView" class="login-screen">
+    <div class="login-card" style="text-align:center;">
+      <img src="/assets/logo.png" width="38" height="38" style="border-radius:8px;margin-bottom:10px;" alt="Nopus" />
+      <h2 class="card-title">Yönetici Girişi Gerekli</h2>
+      <p class="card-sub"><code>/log</code> sayfası yalnızca yetkili yöneticilere açıktır.</p>
+      <a href="/admin" class="btn btn-primary" style="width:100%;">/admin Üzerinden Giriş Yap</a>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <img src="/assets/logo.png" alt="Nopus" />
+          <span>Nopus İstek &amp; Log Merkezi</span>
+          <span class="brand-badge">/log</span>
+        </div>
+        <nav class="navtabs">
+          <a class="navtab" href="/admin">Kullanıcı &amp; Lisanslar</a>
+          <a class="navtab" href="/getkey">Key Ekle (.lua)</a>
+          <a class="navtab active" href="/log">İstek &amp; Loglar</a>
+          <a class="navtab" href="/" target="_blank">Siteye Git</a>
+        </nav>
+        <div class="topbar__right">
+          <button id="refreshBtn" class="btn btn-sm" type="button">Yenile</button>
+          <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">Çıkış</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="toastBox" class="alert hidden"></div>
+
+      <section class="card" style="margin-bottom:20px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">Topluluk Oyun İstekleri</h2>
+            <p class="card-sub" style="margin:0;">NopusLauncher kullanıcılarının sistemde bulamayıp istek listesine eklediği oyunlar</p>
+          </div>
+          <select id="statusFilter" class="select" style="width:auto;">
+            <option value="all">Tümü</option>
+            <option value="pending" selected>Bekleyenler</option>
+            <option value="fulfilled">Eklenenler</option>
+            <option value="rejected">Reddedilenler</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>AppID</th>
+                <th>Oyun Adı</th>
+                <th>İsteyen</th>
+                <th>HWID</th>
+                <th>Tarih</th>
+                <th>Durum</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="reqsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Güvenlik &amp; Sistem Denetim Logları</h2>
+        <p class="card-sub">Giriş denemeleri, HWID ihlalleri, anahtar kullanımları ve anti-tamper olayları</p>
+        <div class="table-wrap" style="max-height:480px;overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Seviye</th>
+                <th>Olay</th>
+                <th>Aktör</th>
+                <th>Hedef</th>
+                <th>Detay</th>
+                <th>IP / Tarih</th>
+              </tr>
+            </thead>
+            <tbody id="auditsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function fmtDate(ts) {
+      if (!ts) return "-";
+      return new Date(Number(ts) * 1000).toLocaleString("tr-TR");
+    }
+    function showToast(msg, ok = true) {
+      const box = $("toastBox");
+      box.textContent = msg;
+      box.className = `alert ${ok ? "alert-ok" : "alert-err"}`;
+      setTimeout(() => box.classList.add("hidden"), 4500);
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, credentials: "include", headers: {} };
+      if (body !== null) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(url, opts);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        $("appView").classList.add("hidden");
+        $("gateView").classList.remove("hidden");
+        throw new Error(data.error || "Oturum gerekli");
+      }
+      if (!res.ok) throw new Error(data.error || "İşlem başarısız");
+      return data;
+    }
+
+    async function loadLogs() {
+      const status = $("statusFilter").value;
+      const res = await api(`/api/logs/list?status=${encodeURIComponent(status)}`);
+      const reqs = res.requests || [];
+      const audits = res.audits || [];
+
+      $("reqsBody").innerHTML = reqs.length ? reqs.map((r) => {
+        const badge = r.status === "fulfilled"
+          ? `<span class="badge badge-ok">Eklendi</span>`
+          : (r.status === "rejected"
+            ? `<span class="badge badge-bad">Reddedildi</span>`
+            : `<span class="badge badge-warn">Bekliyor</span>`);
+        return `
+          <tr>
+            <td class="mono">${r.appid}</td>
+            <td><strong>${esc(r.game_name)}</strong></td>
+            <td>${esc(r.requested_by)}</td>
+            <td class="mono">${esc((r.hwid || "").slice(0, 14))}…</td>
+            <td style="font-size:12px;color:var(--muted);">${fmtDate(r.created_at)}</td>
+            <td>${badge}</td>
+            <td>
+              <div class="row" style="gap:4px;">
+                <a class="btn btn-sm btn-primary" href="/getkey?appid=${r.appid}&name=${encodeURIComponent(r.game_name)}">Key Ekle</a>
+                <button class="btn btn-sm btn-danger" onclick="window.setReq(${r.id}, 'rejected')">Reddet</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Kayıtlı istek yok</td></tr>`;
+
+      $("auditsBody").innerHTML = audits.length ? audits.map((a) => {
+        const lvl = a.level === "security"
+          ? `<span class="badge badge-bad">SECURITY</span>`
+          : (a.level === "warn"
+            ? `<span class="badge badge-warn">WARN</span>`
+            : (a.level === "admin"
+              ? `<span class="badge badge-blue">ADMIN</span>`
+              : `<span class="badge badge-ok">INFO</span>`));
+        return `
+          <tr>
+            <td>${lvl}</td>
+            <td class="mono">${esc(a.event_type)}</td>
+            <td>${esc(a.actor || "-")}</td>
+            <td class="mono">${esc(a.target || "-")}</td>
+            <td>${esc(a.detail)}</td>
+            <td style="font-size:12px;color:var(--muted);">${esc(a.ip)}<br>${fmtDate(a.created_at)}</td>
+          </tr>`;
+      }).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">Henüz log kaydı yok</td></tr>`;
+    }
+
+    window.setReq = async (id, status) => {
+      try {
+        await api("/api/logs/request-status", "POST", { id, status });
+        showToast("İstek güncellendi");
+        await loadLogs();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    $("statusFilter").onchange = () => loadLogs().catch((e) => showToast(e.message, false));
+    $("refreshBtn").onclick = () => loadLogs().catch((e) => showToast(e.message, false));
+    $("logoutBtn").onclick = async () => {
+      await fetch("/api/admin/logout", { credentials: "include" });
+      location.href = "/admin";
+    };
+
+    (async () => {
+      try {
+        await api("/api/admin/session");
+        $("gateView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        await loadLogs();
+      } catch {}
+    })();
+  </script>
+</body>
+</html>
