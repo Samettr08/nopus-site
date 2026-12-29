@@ -1,5 +1,16 @@
 import crypto from "crypto";
-import { checkRateLimit, clearRateLimit, dbFirst, dbQuery, dbRun, getSiteConfig, setSiteConfigEntries, writeAuditLog } from "../lib/db.js";
+import {
+  checkRateLimit,
+  clearRateLimit,
+  dbFirst,
+  dbQuery,
+  dbRun,
+  ensureExtendedSchema,
+  getActiveVramNotification,
+  getSiteConfig,
+  setSiteConfigEntries,
+  writeAuditLog
+} from "../lib/db.js";
 import {
   clearAdminCookieHeader,
   formatRemainingSeconds,
@@ -8,7 +19,9 @@ import {
   nowSec,
   readJsonBody,
   requireAdminSession,
+  sanitizeHttpImageUrl,
   sanitizeHwid,
+  sanitizeImageDataUrl,
   sendJson,
   verifyAdminCredentials
 } from "../lib/security.js";
@@ -98,6 +111,7 @@ export default async function handler(req, res) {
       authenticated: false
     });
   }
+  await ensureExtendedSchema();
 
   if (action === "session") {
     return sendJson(res, 200, {
@@ -110,7 +124,7 @@ export default async function handler(req, res) {
   }
 
   if (action === "overview") {
-    const [uStats, kStats, gStats, rStats] = await Promise.all([
+    const [uStats, kStats, gStats, rStats, tStats] = await Promise.all([
       dbFirst(
         `SELECT COUNT(*) as total,
                 SUM(CASE WHEN is_banned = 0 AND subscription_expires_at > ? THEN 1 ELSE 0 END) as active,
@@ -125,7 +139,8 @@ export default async function handler(req, res) {
          FROM license_keys`
       ),
       dbFirst(`SELECT COUNT(*) as total FROM community_games`),
-      dbFirst(`SELECT COUNT(*) as pending FROM game_requests WHERE status = 'pending'`)
+      dbFirst(`SELECT COUNT(*) as pending FROM game_requests WHERE status = 'pending'`),
+      dbFirst(`SELECT COUNT(*) as open_tickets FROM support_tickets WHERE status = 'open'`)
     ]);
     return sendJson(res, 200, {
       ok: true,
@@ -136,7 +151,8 @@ export default async function handler(req, res) {
         keys_total: Number(kStats?.total || 0),
         keys_unused: Number(kStats?.unused_individual || 0),
         community_games: Number(gStats?.total || 0),
-        pending_requests: Number(rStats?.pending || 0)
+        pending_requests: Number(rStats?.pending || 0),
+        open_tickets: Number(tStats?.open_tickets || 0)
       }
     });
   }
@@ -208,6 +224,20 @@ export default async function handler(req, res) {
         detail: "Kullanıcı yasağı kaldırıldı"
       });
       return sendJson(res, 200, { ok: true, message: `${user.username} yasağı kaldırıldı` });
+    }
+
+    if (op === "reset_time") {
+      await dbRun(`UPDATE users SET subscription_expires_at = 0 WHERE id = ?`, [userId]);
+      await writeAuditLog({
+        level: "admin",
+        eventType: "subscription_reset",
+        actor: session.username,
+        target: user.username,
+        ip,
+        hwid: user.hwid,
+        detail: "Kullanıcı abonelik süresi yönetici tarafından sıfırlandı (0 Gün)"
+      });
+      return sendJson(res, 200, { ok: true, message: `${user.username} süresi 0 güne sıfırlandı` });
     }
 
     if (op === "add_time" || op === "set_time") {
@@ -353,11 +383,15 @@ export default async function handler(req, res) {
   }
 
   if (action === "vram-get") {
-    const cfg = await getSiteConfig();
+    const [cfg, notif] = await Promise.all([
+      getSiteConfig(),
+      getActiveVramNotification(now).catch(() => null)
+    ]);
     return sendJson(res, 200, {
       ok: true,
       config: cfg.values,
       rows: cfg.rows,
+      notification: notif,
       updated_at: cfg.updated_at
     });
   }
@@ -408,6 +442,101 @@ export default async function handler(req, res) {
       updated_at: updated.updated_at,
       message: "/vram ayarları kaydedildi ve anında aktif edildi"
     });
+  }
+
+  if (action === "vram-notify-send") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const body = await readJsonBody(req);
+    const title = String(body.title || "").trim().slice(0, 120);
+    const subject = String(body.subject || "").trim().slice(0, 160);
+    const message = String(body.message || "").trim().slice(0, 1200);
+    if (title.length < 2 || message.length < 2) {
+      return sendJson(res, 400, { error: "Bildirim başlığı ve mesajı gereklidir" });
+    }
+    const imgUrl = sanitizeHttpImageUrl(body.image_url || "");
+    const imgDataCheck = sanitizeImageDataUrl(body.image_data || "");
+    if (!imgDataCheck.ok) return sendJson(res, 400, { error: imgDataCheck.error });
+
+    const mins = Math.max(0, Math.min(43200, Math.floor(Number(body.duration_minutes || 0))));
+    const persistent = mins === 0 ? 1 : 0;
+    const expiresAt = mins > 0 ? now + mins * 60 : 0;
+
+    await dbRun(`UPDATE vram_notifications SET is_active = 0 WHERE is_active = 1`);
+    await dbRun(
+      `INSERT INTO vram_notifications (title, subject, message, image_url, image_data, persistent, expires_at, is_active, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [title, subject, message, imgUrl, imgDataCheck.value, persistent, expiresAt, session.username, now]
+    );
+    const activeNotif = await getActiveVramNotification(now);
+    await writeAuditLog({
+      level: "admin",
+      eventType: "vram_notify_send",
+      actor: session.username,
+      target: title,
+      ip,
+      detail: `${persistent ? "Süresiz" : `${mins} dk`} /vram bildirimi yayınlandı`
+    });
+    return sendJson(res, 200, {
+      ok: true,
+      notification: activeNotif,
+      message: "Bildirim /vram üzerinden tüm kullanıcılara yayınlandı"
+    });
+  }
+
+  if (action === "vram-notify-clear") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    await dbRun(`UPDATE vram_notifications SET is_active = 0 WHERE is_active = 1`);
+    await writeAuditLog({
+      level: "admin",
+      eventType: "vram_notify_clear",
+      actor: session.username,
+      target: "/vram",
+      ip,
+      detail: "Aktif /vram bildirimi kaldırıldı"
+    });
+    return sendJson(res, 200, { ok: true, notification: null, message: "Aktif bildirim kaldırıldı" });
+  }
+
+  if (action === "tickets") {
+    const statusFilter = String(req.query?.status || "all").toLowerCase().trim();
+    const rows = ["open", "answered", "closed"].includes(statusFilter)
+      ? await dbQuery(
+          `SELECT * FROM support_tickets WHERE status = ? ORDER BY created_at DESC LIMIT 100`,
+          [statusFilter]
+        )
+      : await dbQuery(
+          `SELECT * FROM support_tickets ORDER BY CASE WHEN status = 'open' THEN 0 WHEN status = 'answered' THEN 1 ELSE 2 END, created_at DESC LIMIT 100`
+        );
+    return sendJson(res, 200, { ok: true, tickets: rows.results });
+  }
+
+  if (action === "ticket-reply") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const body = await readJsonBody(req);
+    const ticketId = Number(body.ticket_id || 0);
+    const reply = String(body.reply || "").trim().slice(0, 2000);
+    const nextStatus = ["open", "answered", "closed"].includes(String(body.status || ""))
+      ? String(body.status)
+      : (reply ? "answered" : "closed");
+    if (!Number.isInteger(ticketId) || ticketId <= 0) {
+      return sendJson(res, 400, { error: "Geçersiz talep ID" });
+    }
+    const existing = await dbFirst(`SELECT id, username, subject FROM support_tickets WHERE id = ?`, [ticketId]);
+    if (!existing) return sendJson(res, 404, { error: "Destek talebi bulunamadı" });
+
+    await dbRun(
+      `UPDATE support_tickets SET admin_reply = ?, admin_actor = ?, status = ?, updated_at = ? WHERE id = ?`,
+      [reply, session.username, nextStatus, now, ticketId]
+    );
+    await writeAuditLog({
+      level: "admin",
+      eventType: "support_ticket_reply",
+      actor: session.username,
+      target: `#${ticketId} (${existing.username})`,
+      ip,
+      detail: `Durum: ${nextStatus}${reply ? ` — Yanıt: ${reply.slice(0, 80)}` : ""}`
+    });
+    return sendJson(res, 200, { ok: true, message: `Talep #${ticketId} güncellendi` });
   }
 
   return sendJson(res, 404, { error: "Bilinmeyen yönetici işlemi" });

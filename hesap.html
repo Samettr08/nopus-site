@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NopusLauncher — Hesap, Üyelik &amp; Destek Merkezi</title>
+  <link rel="icon" href="/favicon-v12.ico?v=130" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css?v=130" />
+  <style>
+    .acct-main {
+      padding: 108px 20px 72px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 80% 420px at 50% 0%, rgba(28, 128, 240, 0.14), transparent 70%),
+        #06090f;
+    }
+    .acct-wrap { max-width: 980px; margin: 0 auto; }
+    .acct-auth-box {
+      max-width: 440px;
+      margin: 26px auto;
+      background: rgba(13, 21, 34, 0.94);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      padding: 26px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+    }
+    .acct-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .acct-tab {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--muted);
+      background: transparent;
+      transition: all 0.16s ease;
+    }
+    .acct-tab.is-active {
+      background: linear-gradient(135deg, #06bfff, #2d73ff);
+      color: #fff;
+    }
+    .acct-field { margin-bottom: 14px; }
+    .acct-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #c2d4e8;
+      margin-bottom: 6px;
+    }
+    .acct-input, .acct-textarea {
+      width: 100%;
+      background: #08101c;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .acct-input:focus, .acct-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(154, 213, 252, 0.12);
+    }
+    .acct-textarea { min-height: 112px; resize: vertical; }
+    .acct-alert {
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .acct-alert.err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.36);
+      color: #fca5a5;
+    }
+    .acct-alert.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .acct-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .acct-card {
+      background: rgba(13, 21, 34, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .acct-stat-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .acct-stat-val { font-size: 18px; font-weight: 800; color: #fff; }
+    .acct-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .ticket-item {
+      border: 1px solid var(--border);
+      background: rgba(8, 15, 27, 0.8);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .ticket-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .ticket-badge {
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .st-open { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .st-answered { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .st-closed { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .ticket-thumb {
+      margin-top: 8px;
+      max-width: 240px;
+      max-height: 150px;
+      border-radius: 7px;
+      border: 1px solid var(--border-bright);
+      object-fit: cover;
+      cursor: pointer;
+    }
+    .ticket-reply {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(154, 213, 252, 0.25);
+      font-size: 13px;
+      color: #dbeafe;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .acct-grid { grid-template-columns: 1fr; }
+      .acct-cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="rm-header is-scrolled">
+    <div class="rm-header__inner">
+      <a class="rm-brand" href="/">
+        <span class="rm-brand__mark">
+          <img src="/assets/nopus-logo-v12.png?v=130" alt="NopusLauncher" width="28" height="28" />
+        </span>
+        <span>NopusLauncher</span>
+      </a>
+      <nav class="rm-nav">
+        <a href="/">Ana sayfa</a>
+        <a href="/#tour">Uygulama turu</a>
+        <a href="/hesap" class="is-active">Hesap &amp; Destek</a>
+      </nav>
+      <div class="rm-actions">
+        <a class="rm-nav-btn" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener noreferrer">Discord</a>
+        <button id="webLogoutBtn" class="rm-nav-btn hidden" type="button">Çıkış Yap</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="acct-main">
+    <div class="acct-wrap">
+      <!-- Auth Gate (Logged Out) -->
+      <section id="authSection" class="acct-auth-box">
+        <h1 style="margin:0 0 6px;font-size:22px;font-weight:800;">Nopus Hesap Portalı</h1>
+        <p style="margin:0 0 18px;font-size:13px;color:var(--muted);">
+          Üyelik süreni görüntüle, lisans anahtarı aktive et ve destek talebi oluştur.
+        </p>
+
+        <div class="acct-tabs">
+          <button type="button" class="acct-tab is-active" id="tabLoginBtn">Giriş Yap</button>
+          <button type="button" class="acct-tab" id="tabRegBtn">Kayıt Ol</button>
+        </div>
+
+        <div id="authMsg" class="acct-alert hidden"></div>
+
+        <form id="authForm">
+          <div class="acct-field">
+            <label for="authUsername">Kullanıcı Adı</label>
+            <input id="authUsername" class="acct-input" type="text" required minlength="3" maxlength="28" autocomplete="username" placeholder="ornek_kullanici" />
+          </div>
+          <div class="acct-field">
+            <label for="authPassword">Şifre</label>
+            <input id="authPassword" class="acct-input" type="password" required minlength="6" maxlength="128" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <p id="regHint" class="hidden" style="font-size:12px;color:#93c5fd;margin:0 0 14px;line-height:1.45;">
+            Kayıtta 1 günlük ücretsiz deneme tanımlanır. Webden açılan hesap ilk Windows Launcher girişinde cihazınızın HWID kimliğine kilitlenir.
+          </p>
+          <button type="submit" id="authSubmitBtn" class="rm-btn rm-btn--primary" style="width:100%;">
+            Giriş Yap
+          </button>
+        </form>
+      </section>
+
+      <!-- Logged-in Portal -->
+      <section id="portalSection" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+          <div>
+            <h1 style="margin:0 0 4px;font-size:26px;font-weight:800;">Hoş geldin, <span id="pUsername">-</span></h1>
+            <p style="margin:0;color:var(--muted);font-size:13.5px;">Abonelik durumunu buradan kontrol edebilir ve yetkililere görselli destek talebi gönderebilirsin.</p>
+          </div>
+          <a class="rm-btn rm-btn--primary" href="/downloads/setupnopus.msi" download="setupnopus.msi">
+            NopusLauncher v1.3 İndir
+          </a>
+        </div>
+
+        <div id="portalBanner" class="acct-alert hidden"></div>
+
+        <div class="acct-grid">
+          <div class="acct-card">
+            <div class="acct-stat-label">Kalan Abonelik Süresi</div>
+            <div class="acct-stat-val" id="pRemaining">-</div>
+            <div id="pExpDate" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+          <div class="acct-card">
+            <div class="acct-stat-label">Hesap Durumu</div>
+            <div class="acct-stat-val" id="pStatus">-</div>
+            <div id="pStatusNote" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+          <div class="acct-card">
+            <div class="acct-stat-label">Cihaz Kilidi (HWID)</div>
+            <div class="acct-stat-val" style="font-size:14.5px;padding-top:4px;" id="pHwidHint">-</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Güvenlik nedeniyle tek cihaza özeldir</div>
+          </div>
+        </div>
+
+        <div class="acct-cols">
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="acct-card">
+              <h2 style="margin:0 0 6px;font-size:16.5px;font-weight:700;">Lisans Anahtarı Etkinleştir</h2>
+              <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Discord üzerinden aldığın anahtarı hesabına tanımla.</p>
+              <form id="redeemForm" style="display:flex;gap:8px;">
+                <input id="redeemCode" class="acct-input" style="font-family:var(--mono);" placeholder="NOPUS-XXXX-XXXX-XXXX" required />
+                <button type="submit" class="rm-btn rm-btn--primary" style="height:41px;white-space:nowrap;">Kullan</button>
+              </form>
+            </div>
+
+            <div class="acct-card">
+              <h2 style="margin:0 0 6px;font-size:16.5px;font-weight:700;">Yeni Destek Talebi Oluştur</h2>
+              <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Sorununu veya talebini yaz, istersen JPG/PNG ekran görüntüsü ekle.</p>
+              <form id="ticketForm">
+                <div class="acct-field">
+                  <label for="tkSubject">Konu</label>
+                  <input id="tkSubject" class="acct-input" type="text" required minlength="3" maxlength="120" placeholder="Ör. Oyun ekleme / HWID / Ödeme" />
+                </div>
+                <div class="acct-field">
+                  <label for="tkMessage">Açıklama</label>
+                  <textarea id="tkMessage" class="acct-textarea" required minlength="5" maxlength="2000" placeholder="Yaşadığınız durumu detaylıca yazın..."></textarea>
+                </div>
+                <div class="acct-field">
+                  <label for="tkImageFile">Görsel Ekle (JPG veya PNG — İsteğe bağlı)</label>
+                  <input id="tkImageFile" class="acct-input" type="file" accept="image/png,image/jpeg" />
+                  <div id="tkImgPreviewWrap" class="hidden" style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+                    <img id="tkImgPreview" style="width:96px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border-bright);" alt="Önizleme" />
+                    <button type="button" id="tkImgClearBtn" class="rm-nav-btn">Görseli Kaldır</button>
+                  </div>
+                </div>
+                <button type="submit" id="tkSubmitBtn" class="rm-btn rm-btn--primary" style="width:100%;">
+                  Destek Talebi Gönder
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="acct-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <h2 style="margin:0;font-size:16.5px;font-weight:700;">Destek Taleplerim</h2>
+              <button type="button" id="refreshTicketsBtn" class="rm-nav-btn" style="padding:5px 10px;font-size:12px;">Yenile</button>
+            </div>
+            <div id="ticketsList"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      let authMode = "login";
+      let pendingImageData = "";
+
+      function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function showBox(el, msg, ok = true) {
+        el.textContent = msg;
+        el.className = `acct-alert ${ok ? "ok" : "err"}`;
+        el.classList.remove("hidden");
+      }
+
+      async function compressImageToDataUrl(file) {
+        if (!file) return "";
+        if (!["image/png", "image/jpeg"].includes(file.type)) {
+          throw new Error("Yalnızca PNG veya JPG dosyaları desteklenir.");
+        }
+        const imgUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error("Görsel okunamadı"));
+            im.src = imgUrl;
+          });
+          const maxSide = 1280;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          let out = canvas.toDataURL(file.type === "image/png" && file.size < 350000 ? "image/png" : "image/jpeg", 0.84);
+          if (out.length > 820000) {
+            out = canvas.toDataURL("image/jpeg", 0.68);
+          }
+          if (out.length > 880000) {
+            throw new Error("Görsel sıkıştırılmasına rağmen çok büyük (< 650 KB PNG/JPG seçin).");
+          }
+          return out;
+        } finally {
+          URL.revokeObjectURL(imgUrl);
+        }
+      }
+
+      async function api(url, method = "GET", body = null) {
+        const opts = { method, credentials: "include", headers: {} };
+        if (body !== null) {
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify(body);
+        }
+        const r = await fetch(url, opts);
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const e = new Error(data.error || "İşlem başarısız");
+          e.status = r.status;
+          throw e;
+        }
+        return data;
+      }
+
+      function renderUser(u) {
+        $("pUsername").textContent = u.username;
+        $("pRemaining").textContent = u.remaining_text || "0 Gün";
+        $("pExpDate").textContent = u.subscription_expires_at > 0
+          ? `Bitiş: ${new Date(u.subscription_expires_at * 1000).toLocaleString("tr-TR")}`
+          : "Aktif abonelik bulunmuyor";
+        $("pStatus").textContent = u.is_banned ? "Yasaklı" : (u.is_active ? "Aktif Üyelik" : "Süresi Doldu");
+        $("pStatus").style.color = u.is_banned ? "#f87171" : (u.is_active ? "#4ade80" : "#fbbf24");
+        $("pStatusNote").textContent = u.is_banned ? (u.ban_reason || "") : (u.is_active ? "Tüm özellikler açık" : "Anahtar aktive edin");
+        $("pHwidHint").textContent = u.hwid_hint || "-";
+      }
+
+      function renderTickets(list) {
+        const wrap = $("ticketsList");
+        if (!list.length) {
+          wrap.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0;">Henüz destek talebiniz bulunmuyor.</div>`;
+          return;
+        }
+        wrap.innerHTML = list.map((t) => {
+          const stClass = t.status === "answered" ? "st-answered" : t.status === "closed" ? "st-closed" : "st-open";
+          const stLabel = t.status === "answered" ? "Yanıtlandı" : t.status === "closed" ? "Kapatıldı" : "Açık";
+          const dateTxt = new Date((t.created_at || 0) * 1000).toLocaleString("tr-TR");
+          return `
+            <div class="ticket-item">
+              <div class="ticket-head">
+                <strong style="font-size:14px;">#${t.id} · ${esc(t.subject)}</strong>
+                <span class="ticket-badge ${stClass}">${stLabel}</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">${esc(dateTxt)}</div>
+              <div style="font-size:13px;color:#dbe4f0;white-space:pre-wrap;line-height:1.5;">${esc(t.message)}</div>
+              ${t.image_data ? `<img class="ticket-thumb" src="${t.image_data}" alt="Ek Görsel" onclick="window.open(this.src, '_blank')" />` : ""}
+              ${t.admin_reply ? `
+                <div class="ticket-reply">
+                  <div style="font-size:11.5px;font-weight:700;color:#93c5fd;margin-bottom:4px;">Yetkili Yanıtı (${esc(t.admin_actor || "Yönetim")}):</div>
+                  <div style="white-space:pre-wrap;">${esc(t.admin_reply)}</div>
+                </div>` : ""}
+            </div>`;
+        }).join("");
+      }
+
+      async function loadPortal() {
+        const res = await api("/api/auth/web-me");
+        $("authSection").classList.add("hidden");
+        $("portalSection").classList.remove("hidden");
+        $("webLogoutBtn").classList.remove("hidden");
+        renderUser(res.user);
+        const t = await api("/api/auth/tickets");
+        renderTickets(t.tickets || []);
+      }
+
+      $("tabLoginBtn").onclick = () => {
+        authMode = "login";
+        $("tabLoginBtn").classList.add("is-active");
+        $("tabRegBtn").classList.remove("is-active");
+        $("regHint").classList.add("hidden");
+        $("authSubmitBtn").textContent = "Giriş Yap";
+        $("authMsg").classList.add("hidden");
+      };
+      $("tabRegBtn").onclick = () => {
+        authMode = "register";
+        $("tabRegBtn").classList.add("is-active");
+        $("tabLoginBtn").classList.remove("is-active");
+        $("regHint").classList.remove("hidden");
+        $("authSubmitBtn").textContent = "Kayıt Ol";
+        $("authMsg").classList.add("hidden");
+      };
+
+      $("authForm").onsubmit = async (e) => {
+        e.preventDefault();
+        $("authMsg").classList.add("hidden");
+        $("authSubmitBtn").disabled = true;
+        try {
+          const url = authMode === "register" ? "/api/auth/web-register" : "/api/auth/web-login";
+          await api(url, "POST", {
+            username: $("authUsername").value.trim(),
+            password: $("authPassword").value
+          });
+          await loadPortal();
+        } catch (err) {
+          showBox($("authMsg"), err.message, false);
+        } finally {
+          $("authSubmitBtn").disabled = false;
+        }
+      };
+
+      $("webLogoutBtn").onclick = async () => {
+        await api("/api/auth/web-logout", "POST", {});
+        location.reload();
+      };
+
+      $("redeemForm").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const res = await api("/api/auth/web-redeem", "POST", { code: $("redeemCode").value.trim() });
+          $("redeemCode").value = "";
+          renderUser(res.user);
+          showBox($("portalBanner"), res.message, true);
+        } catch (err) {
+          showBox($("portalBanner"), err.message, false);
+        }
+      };
+
+      $("tkImageFile").onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+          pendingImageData = "";
+          $("tkImgPreviewWrap").classList.add("hidden");
+          return;
+        }
+        try {
+          pendingImageData = await compressImageToDataUrl(file);
+          $("tkImgPreview").src = pendingImageData;
+          $("tkImgPreviewWrap").classList.remove("hidden");
+        } catch (err) {
+          pendingImageData = "";
+          e.target.value = "";
+          $("tkImgPreviewWrap").classList.add("hidden");
+          showBox($("portalBanner"), err.message, false);
+        }
+      };
+
+      $("tkImgClearBtn").onclick = () => {
+        pendingImageData = "";
+        $("tkImageFile").value = "";
+        $("tkImgPreviewWrap").classList.add("hidden");
+      };
+
+      $("ticketForm").onsubmit = async (e) => {
+        e.preventDefault();
+        $("tkSubmitBtn").disabled = true;
+        try {
+          const res = await api("/api/auth/ticket-create", "POST", {
+            subject: $("tkSubject").value.trim(),
+            message: $("tkMessage").value.trim(),
+            image_data: pendingImageData
+          });
+          $("tkSubject").value = "";
+          $("tkMessage").value = "";
+          $("tkImageFile").value = "";
+          pendingImageData = "";
+          $("tkImgPreviewWrap").classList.add("hidden");
+          showBox($("portalBanner"), res.message, true);
+          const t = await api("/api/auth/tickets");
+          renderTickets(t.tickets || []);
+        } catch (err) {
+          showBox($("portalBanner"), err.message, false);
+        } finally {
+          $("tkSubmitBtn").disabled = false;
+        }
+      };
+
+      $("refreshTicketsBtn").onclick = async () => {
+        try {
+          const t = await api("/api/auth/tickets");
+          renderTickets(t.tickets || []);
+        } catch (err) {
+          showBox($("portalBanner"), err.message, false);
+        }
+      };
+
+      loadPortal().catch(() => {});
+    })();
+  </script>
+</body>
+</html>

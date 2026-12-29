@@ -1,4 +1,4 @@
-import { dbFirst, dbQuery, dbRun, checkRateLimit, writeAuditLog } from "../lib/db.js";
+import { dbFirst, dbQuery, dbRun, checkRateLimit, ensureExtendedSchema, writeAuditLog } from "../lib/db.js";
 import { fetchSteamAppDetails } from "../lib/luaParser.js";
 import {
   getClientIp,
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
   const ip = getClientIp(req);
   const now = nowSec();
 
-  if (!["list", "lookup", "request", "telemetry"].includes(action)) {
+  if (!["list", "lookup", "request", "telemetry", "grant", "sync-grants"].includes(action)) {
     return sendJson(res, 404, { error: "Bilinmeyen katalog işlemi" });
   }
 
@@ -91,6 +91,72 @@ export default async function handler(req, res) {
     return sendJson(res, auth.error.status, { error: auth.error.message });
   }
   const user = auth.user;
+  await ensureExtendedSchema();
+
+  if (action === "grant") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const appid = Number(body.appid || 0);
+    const op = String(body.op || "add").toLowerCase().trim();
+    const gameName = String(body.game_name || "").trim().slice(0, 140);
+
+    if (!Number.isInteger(appid) || appid <= 0) {
+      return sendJson(res, 400, { error: "Geçersiz AppID" });
+    }
+
+    if (op === "remove") {
+      await dbRun(`DELETE FROM user_game_grants WHERE user_id = ? AND appid = ?`, [user.id, appid]);
+      return sendJson(res, 200, { ok: true, granted: false, appid });
+    }
+
+    if (Number(user.subscription_expires_at || 0) <= now) {
+      return sendJson(res, 402, {
+        error: "Abonelik süreniz doldu (0 gün kaldı). Uygulama içinden oyun ekleme yetkisi verilmedi.",
+        subscription_expired: true
+      });
+    }
+
+    await dbRun(
+      `INSERT INTO user_game_grants (user_id, hwid, appid, game_name, granted_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, appid) DO UPDATE SET hwid = excluded.hwid, game_name = excluded.game_name, granted_at = excluded.granted_at`,
+      [user.id, hwid, appid, gameName, now]
+    );
+    return sendJson(res, 200, { ok: true, granted: true, appid, hwid });
+  }
+
+  if (action === "sync-grants") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const isActive = Number(user.is_banned || 0) === 0 && Number(user.subscription_expires_at || 0) > now;
+    const rows = await dbQuery(
+      `SELECT appid FROM user_game_grants WHERE user_id = ? AND hwid = ? ORDER BY granted_at DESC LIMIT 500`,
+      [user.id, hwid]
+    );
+    const authorizedAppids = rows.results.map((r) => String(r.appid));
+    const removedUnauthorized = Array.isArray(body.unauthorized_removed)
+      ? body.unauthorized_removed.slice(0, 30).map((x) => String(x))
+      : [];
+    if (removedUnauthorized.length > 0) {
+      await writeAuditLog({
+        level: "security",
+        eventType: isActive ? "unauthorized_manual_lua_removed" : "expired_lua_revoked",
+        actor: user.username,
+        target: removedUnauthorized.join(", ").slice(0, 128),
+        ip,
+        hwid,
+        detail: isActive
+          ? `Sunucu izni olmayan manuel .lua dosyaları temizlendi: ${removedUnauthorized.join(", ")}`
+          : `Abonelik süresi dolduğu için stplug-in dosyaları iptal edildi: ${removedUnauthorized.join(", ")}`
+      });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      active: isActive,
+      hwid,
+      server_time: now,
+      remaining_seconds: isActive ? Math.max(0, Number(user.subscription_expires_at || 0) - now) : 0,
+      authorized_appids: isActive ? authorizedAppids : []
+    });
+  }
 
   if (action === "lookup") {
     // Require non-expired subscription to receive any community .lua / depot keys
@@ -115,6 +181,14 @@ export default async function handler(req, res) {
     let dlcs = [];
     try { depots = JSON.parse(game.depots_json || "[]"); } catch {}
     try { dlcs = JSON.parse(game.dlcs_json || "[]"); } catch {}
+
+    // Record server-side authorization grant so nopus.dll knows this game came via the app
+    await dbRun(
+      `INSERT INTO user_game_grants (user_id, hwid, appid, game_name, granted_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, appid) DO UPDATE SET hwid = excluded.hwid, game_name = excluded.game_name, granted_at = excluded.granted_at`,
+      [user.id, hwid, appid, String(game.name || ""), now]
+    );
 
     return sendJson(res, 200, {
       ok: true,

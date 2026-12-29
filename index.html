@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=122" />
+      <link rel="stylesheet" href="/styles.css?v=130" />
 </head>
 <body id="top">
   <!-- Minimal Üst Menü -->
@@ -24,7 +24,7 @@
     <div class="rm-header__inner">
       <a class="rm-brand" href="#top" aria-label="NopusLauncher Ana Sayfa">
         <span class="rm-brand__mark">
-          <img src="/assets/nopus-logo-v12.png?v=122" alt="NopusLauncher" width="28" height="28" />
+          <img src="/assets/nopus-logo-v12.png?v=130" alt="NopusLauncher" width="28" height="28" />
         </span>
         <span>NopusLauncher</span>
       </a>
@@ -33,9 +33,21 @@
         <a href="#top" class="is-active">Ana sayfa</a>
         <a href="#tour">Uygulama turu</a>
         <a href="#sss">SSS</a>
+        <a href="/hesap">Hesap &amp; Destek</a>
       </nav>
 
       <div class="rm-actions">
+        <a
+          class="rm-nav-btn rm-nav-btn--accent"
+          id="navAccountBtn"
+          href="/hesap"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span>Giriş / Kayıt Ol</span>
+        </a>
         <a
           class="rm-nav-btn"
           href="https://discord.gg/s6BvNHan7R"
@@ -47,7 +59,7 @@
           </svg>
           <span>Discord</span>
         </a>
-        <span class="rm-version-pill">v1.2 · TR</span>
+        <span class="rm-version-pill">v1.3 · TR</span>
       </div>
     </div>
   </header>
@@ -88,7 +100,7 @@
         </div>
 
         <div class="rm-hero__meta">
-          <span id="heroVerLabel">v1.2.0</span>
+          <span id="heroVerLabel">v1.3.0</span>
           <span aria-hidden="true">·</span>
           <button type="button" class="rm-meta-link" id="openShaModalBtn">
             <span>SHA-256 doğrulama raporu</span>
@@ -117,7 +129,7 @@
             <img
               id="tourScreenImg"
               src="/assets/launcher/store_home.png"
-              alt="NopusLauncher v1.2 Keşfet Ekranı"
+              alt="NopusLauncher v1.3 Keşfet Ekranı"
             />
           </div>
         </div>
@@ -133,7 +145,7 @@
               aria-selected="true"
               data-idx="0"
               data-src="/assets/launcher/store_home.png"
-              data-alt="NopusLauncher v1.2 Mağaza Vitrini"
+              data-alt="NopusLauncher v1.3 Mağaza Vitrini"
               data-desc="Yeni çıkan oyunlara göz at, mağaza vitrininde popüler yapımları keşfet."
             >
               Keşfet
@@ -145,7 +157,7 @@
               aria-selected="false"
               data-idx="1"
               data-src="/assets/launcher/store_detail_cart.png"
-              data-alt="NopusLauncher v1.2 Sepet ve Detay Sayfası"
+              data-alt="NopusLauncher v1.3 Sepet ve Detay Sayfası"
               data-desc="Beğendiğin oyunları sepete ekle ve tek tıkla kütüphanene topluca kur."
             >
               Sepet
@@ -157,8 +169,8 @@
               aria-selected="false"
               data-idx="2"
               data-src="/assets/launcher/library_game.png"
-              data-alt="NopusLauncher v1.2 Oyun Kütüphanesi"
-              data-desc="Oyunlarını doğrudan indir, başlat ve tek tıkla kalıntısız kaldır."
+              data-alt="NopusLauncher v1.3 Oyun Kütüphanesi"
+              data-desc="Oyunlarını Steam üzerinden kur, dosya durumunu doğrula ve tek tıkla oyna."
             >
               Kütüphane
             </button>
@@ -169,7 +181,7 @@
               aria-selected="false"
               data-idx="3"
               data-src="/assets/launcher/dlc_modal.png"
-              data-alt="NopusLauncher v1.2 DLC Seçimi Penceresi"
+              data-alt="NopusLauncher v1.3 DLC Seçimi Penceresi"
               data-desc="Kütüphaneden açılan modern DLC seçimiyle tüm ek paketleri seçip uygula."
             >
               DLC Seçimi
@@ -181,8 +193,8 @@
               aria-selected="false"
               data-idx="4"
               data-src="/assets/launcher/settings.png"
-              data-alt="NopusLauncher v1.2 Ayarlar ve Otomatik Güncelleyici"
-              data-desc="İndirme motoru, Discord Rich Presence ve otomatik güncellemeyi özelleştir."
+              data-alt="NopusLauncher v1.3 Ayarlar ve Otomatik Güncelleyici"
+              data-desc="Steam klasörü, Discord Rich Presence ve zorunlu güvenlik güncelleyicisini yönet."
             >
               Ayarlar
             </button>
@@ -285,7 +297,7 @@
       <div class="rm-footer__brand">
         <div class="rm-brand">
           <span class="rm-brand__mark">
-            <img src="/assets/nopus-logo-v12.png?v=122" alt="NopusLauncher" width="26" height="26" />
+            <img src="/assets/nopus-logo-v12.png?v=130" alt="NopusLauncher" width="26" height="26" />
           </span>
           <span>NopusLauncher</span>
         </div>
@@ -298,6 +310,7 @@
           <a href="/downloads/setupnopus.msi" download="setupnopus.msi">Windows için indir</a>
           <a href="#tour">Uygulama turu</a>
           <a href="#sss">Sık sorulan sorular</a>
+          <a href="/hesap">Hesap &amp; Destek</a>
         </div>
         <div class="rm-footer__col">
           <h4>Bağlantılar</h4>
@@ -321,7 +334,7 @@
       <div class="rm-modal__body">
         <div class="rm-kv">
           <span>Sürüm</span>
-          <strong id="shaVerText">v1.2.0</strong>
+          <strong id="shaVerText">v1.3.0</strong>
         </div>
         <div class="rm-kv">
           <span>Kurulum Dosyası</span>
@@ -338,6 +351,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=122"></script>
+  <script src="/app.js?v=130"></script>
 </body>
 </html>

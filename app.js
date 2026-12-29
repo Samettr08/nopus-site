@@ -1,6 +1,6 @@
 (() => {
-  // 120 Verified Paid AAA Steam AppIDs for Arctic Blue Hero Cover Wall
-  const HERO_PAID_AAA_IDS = [
+  // 160 Verified Paid Steam AppIDs for Arctic Blue Hero Cover Wall (8 strips x 20)
+  const HERO_PAID_GAMES = [
     "1174180", "1091500", "1245620", "271590", "1086940", "292030", "1593500", "2322010", "2215430", "1817070",
     "1817190", "2651280", "1151640", "2420110", "1888930", "2531310", "1659420", "1259420", "1850570", "1895880",
     "2358720", "990080", "1551360", "1293830", "2440510", "2050650", "1196590", "883710", "952060", "418370",
@@ -12,14 +12,18 @@
     "2208920", "3035570", "582160", "242050", "552520", "2369390", "220240", "460930", "1222140", "870780",
     "108710", "1659040", "208650", "200260", "356190", "241930", "1496790", "2537590", "1250410", "1466860",
     "813780", "949230", "289070", "1295660", "1158310", "916440", "261550", "1771300", "379430", "534380",
-    "239140", "1172620", "976730", "1097840", "553850", "2183900", "1142710", "779340", "594570", "368500"
+    "239140", "1172620", "976730", "1097840", "553850", "2183900", "1142710", "779340", "594570", "368500",
+    "1623730", "1601580", "1363080", "1326470", "264710", "252490", "227300", "270880", "413150", "367520",
+    "1145360", "1145350", "2379780", "1332010", "1282100", "1903340", "268910", "427520", "294100", "548430",
+    "892970", "648800", "242760", "381210", "632360", "1966720", "1248130", "1384160", "632470", "686810",
+    "1063730", "1868140", "1604030", "1693980", "1304930", "1182900", "1313860", "1451940", "1599660", "1222680"
   ];
 
   const heroWall = document.getElementById('heroWall');
   if (heroWall) {
-    const rowsCount = 5;
+    const rowsCount = 8;
     const rows = Array.from({ length: rowsCount }, () => []);
-    HERO_PAID_AAA_IDS.forEach((id, idx) => {
+    HERO_PAID_GAMES.forEach((id, idx) => {
       rows[idx % rowsCount].push(id);
     });
 
@@ -27,7 +31,7 @@
     rows.forEach((rowIds, rowIdx) => {
       const rowEl = document.createElement('div');
       rowEl.className = rowIdx % 2 === 1 ? 'rm-hero-row is-reverse' : 'rm-hero-row';
-      rowEl.style.animationDuration = `${112 + rowIdx * 10}s`;
+      rowEl.style.animationDuration = `${102 + (rowIdx % 4) * 14}s`;
       const loopIds = rowIds.concat(rowIds);
       loopIds.forEach((appId) => {
         const tile = document.createElement('div');
@@ -46,6 +50,19 @@
       frag.appendChild(rowEl);
     });
     heroWall.appendChild(frag);
+  }
+
+  const navAccountBtn = document.getElementById('navAccountBtn');
+  if (navAccountBtn) {
+    fetch('/api/auth/web-me', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.ok && res.user?.username) {
+          const span = navAccountBtn.querySelector('span');
+          if (span) span.textContent = res.user.username;
+        }
+      })
+      .catch(() => {});
   }
 
   const header = document.querySelector('.rm-header');

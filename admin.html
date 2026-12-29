@@ -68,6 +68,7 @@
         <div class="stat-box"><div class="stat-label">Lisans Anahtarı</div><div class="stat-val" id="stKeys">-</div></div>
         <div class="stat-box"><div class="stat-label">Bulut Oyunları (.lua)</div><div class="stat-val" id="stGames">-</div></div>
         <div class="stat-box"><div class="stat-label">Bekleyen Oyun İsteği</div><div class="stat-val" id="stReqs">-</div></div>
+        <div class="stat-box"><div class="stat-label">Açık Destek Talebi</div><div class="stat-val" id="stTickets">-</div></div>
       </section>
 
       <!-- Uzaktan Launcher Kontrolü (/vram) -->
@@ -75,7 +76,7 @@
         <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
           <div>
             <h2 class="card-title" style="margin:0;">Uzaktan Launcher Kontrolü (<span class="mono">/vram</span>)</h2>
-            <p class="card-sub" style="margin:4px 0 0;">Değişiklikler tüm açık NopusLauncher v1.2 uygulamalarına sunucu üzerinden anında yansır.</p>
+            <p class="card-sub" style="margin:4px 0 0;">Değişiklikler tüm açık NopusLauncher v1.3 uygulamalarına sunucu üzerinden anında yansır.</p>
           </div>
           <div class="row" style="gap:8px;align-items:center;">
             <span id="vramSnowBadge" class="badge badge-blue">Kar: ...</span>
@@ -116,6 +117,52 @@
             <button type="submit" class="btn btn-primary" style="min-width:170px;">/vram Ayarlarını Kaydet</button>
           </div>
           <div id="vramExtraRows" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+        </form>
+      </section>
+
+      <!-- /vram Canlı Bildirim Yayınlama -->
+      <section class="card" style="margin-bottom:18px;">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+          <div>
+            <h2 class="card-title" style="margin:0;">Canlı Launcher Bildirimi Gönder (<span class="mono">/vram</span>)</h2>
+            <p class="card-sub" style="margin:4px 0 0;">Tüm kullanıcıların masaüstü uygulamasında görünecek duyuru, etkinlik veya resimli bildirim gönderin.</p>
+          </div>
+          <div class="row" style="gap:8px;align-items:center;">
+            <span id="vramNotifBadge" class="badge badge-warn">Bildirim: Yok</span>
+            <button type="button" id="vramNotifClearBtn" class="btn btn-sm btn-danger">Aktif Bildirimi Kaldır</button>
+          </div>
+        </div>
+        <div id="vramActiveNotifPreview" class="alert alert-ok hidden" style="margin-bottom:12px;"></div>
+        <form id="vramNotifForm">
+          <div class="row-3" style="margin-bottom:10px;">
+            <div class="field" style="margin:0;">
+              <label for="vnTitle">Başlık</label>
+              <input id="vnTitle" class="input" type="text" required minlength="2" maxlength="120" placeholder="Ör. Yeni Sürüm / Duyuru" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="vnSubject">Konu / Alt Başlık</label>
+              <input id="vnSubject" class="input" type="text" maxlength="160" placeholder="Ör. Yılbaşı Etkinliği Başladı!" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="vnDuration">Ekranda Kalma Süresi (Dakika · 0 = Kalıcı)</label>
+              <input id="vnDuration" class="input" type="number" min="0" max="43200" value="60" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="vnMessage">Bildirim İçeriği</label>
+            <textarea id="vnMessage" class="input" style="min-height:76px;resize:vertical;" required maxlength="1200" placeholder="Kullanıcılara gösterilecek bildirim mesajı..."></textarea>
+          </div>
+          <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="field" style="margin:0;flex:1;min-width:210px;">
+              <label for="vnImageFile">Görsel Yükle (JPG / PNG — Opsiyonel)</label>
+              <input id="vnImageFile" class="input" type="file" accept="image/png,image/jpeg" />
+            </div>
+            <div class="field" style="margin:0;flex:1;min-width:210px;">
+              <label for="vnImageUrl">veya Görsel HTTPS URL (Opsiyonel)</label>
+              <input id="vnImageUrl" class="input" type="url" placeholder="https://..." />
+            </div>
+            <button type="submit" class="btn btn-primary" style="min-width:190px;">Bildirimi Yayınla</button>
+          </div>
         </form>
       </section>
 
@@ -231,6 +278,26 @@
           </table>
         </div>
       </section>
+
+      <!-- Destek Talepleri (Tickets) -->
+      <section class="card" style="margin-top:18px;">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 class="card-title" style="margin:0;">Kullanıcı Destek Talepleri</h2>
+            <p class="card-sub" style="margin:4px 0 0;">Site üzerinden açılan talepleri, eklenen görselleri ve abonelik sorularını buradan yanıtlayın.</p>
+          </div>
+          <div class="row" style="gap:8px;align-items:center;">
+            <select id="ticketFilter" class="select" style="width:auto;min-width:160px;">
+              <option value="all">Tümü</option>
+              <option value="open">Açık Talepler</option>
+              <option value="answered">Yanıtlananlar</option>
+              <option value="closed">Kapatılanlar</option>
+            </select>
+            <button id="refreshTicketsBtn" class="btn btn-sm" type="button">Yenile</button>
+          </div>
+        </div>
+        <div id="ticketsList" style="display:grid;gap:12px;"></div>
+      </section>
     </main>
   </div>
 
@@ -292,12 +359,15 @@
       }
     }, 1000);
 
+    let allTicketsCache = [];
+
     async function loadAll() {
-      const [ov, us, ks, vr] = await Promise.all([
+      const [ov, us, ks, vr, tk] = await Promise.all([
         api("/api/admin/overview"),
         api(`/api/admin/users?q=${encodeURIComponent($("userSearch").value.trim())}`),
         api("/api/admin/keys"),
-        api("/api/admin/vram-get")
+        api("/api/admin/vram-get"),
+        api("/api/admin/tickets").catch(() => ({ tickets: [] }))
       ]);
       const st = ov.stats;
       $("stUsers").textContent = st.users_total;
@@ -306,10 +376,14 @@
       $("stKeys").textContent = `${st.keys_total} (${st.keys_unused} boş)`;
       $("stGames").textContent = st.community_games;
       $("stReqs").textContent = st.pending_requests;
+      $("stTickets").textContent = st.open_tickets ?? 0;
 
+      allTicketsCache = tk.tickets || [];
       renderVram(vr.config || {});
+      renderVramNotification(vr.notification || null);
       renderUsers(us.users || []);
       renderKeys(ks.keys || []);
+      renderTickets(allTicketsCache);
     }
 
     function renderVram(cfg) {
@@ -353,6 +427,33 @@
       }
     };
 
+    function renderVramNotification(notif) {
+      const badge = $("vramNotifBadge");
+      const preview = $("vramActiveNotifPreview");
+      if (!notif) {
+        badge.textContent = "Bildirim: Yok";
+        badge.className = "badge badge-warn";
+        preview.classList.add("hidden");
+        preview.innerHTML = "";
+        return;
+      }
+      const expText = notif.persistent
+        ? "Kalıcı (Kapatılana kadar)"
+        : (notif.expires_at ? `Bitiş: ${new Date(notif.expires_at * 1000).toLocaleString("tr-TR")}` : "Süreli");
+      badge.textContent = `Yayında (#${notif.id})`;
+      badge.className = "badge badge-blue";
+      preview.classList.remove("hidden");
+      preview.innerHTML = `
+        <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;">
+          <div style="flex:1;min-width:220px;">
+            <div style="font-weight:700;color:#fff;margin-bottom:2px;">${esc(notif.title)} ${notif.subject ? `<span style="color:#93c5fd;font-weight:500;">— ${esc(notif.subject)}</span>` : ""}</div>
+            <div style="font-size:13px;color:var(--text);white-space:pre-wrap;">${esc(notif.message)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px;">${esc(expText)}</div>
+          </div>
+          ${notif.image_url ? `<img src="${esc(notif.image_url)}" alt="Bildirim görseli" style="max-width:160px;max-height:92px;border-radius:6px;border:1px solid var(--border);object-fit:cover;cursor:pointer;" onclick="window.open('${esc(notif.image_url)}','_blank')" />` : ""}
+        </div>`;
+    }
+
     function renderUsers(users) {
       const tbody = $("usersBody");
       if (!users.length) {
@@ -371,9 +472,10 @@
             <td><span class="mono">${esc((u.hwid || "").slice(0, 14))}…</span></td>
             <td>${badge}</td>
             <td>
-              <div class="row" style="gap:4px;">
+              <div class="row" style="gap:4px;flex-wrap:wrap;">
                 <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'add_time')">+Süre</button>
-                <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'set_time')">Sıfırla/Ayarla</button>
+                <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'set_time')">Ayarla</button>
+                <button class="btn btn-sm btn-warn" style="border-color:rgba(245,158,11,0.45);color:#fcd34d;" onclick="window.resetUserTime(${u.id}, '${esc(u.username)}')">Sıfırla (0G)</button>
                 <button class="btn btn-sm" onclick="window.openHwidModal(${u.id}, '${esc(u.username)}', '${esc(u.hwid)}')">HWID</button>
                 ${u.is_banned
                   ? `<button class="btn btn-sm btn-success" onclick="window.toggleBan(${u.id}, false)">Ban Aç</button>`
@@ -381,6 +483,45 @@
               </div>
             </td>
           </tr>`;
+      }).join("");
+    }
+
+    function renderTickets(tickets) {
+      const wrap = $("ticketsList");
+      if (!wrap) return;
+      const filter = $("ticketFilter") ? $("ticketFilter").value : "all";
+      const rows = (tickets || []).filter((t) => filter === "all" || t.status === filter);
+      if (!rows.length) {
+        wrap.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:8px;">Bu filtrede destek talebi bulunamadı.</div>`;
+        return;
+      }
+      wrap.innerHTML = rows.map((t) => {
+        const stBadge = t.status === "open"
+          ? `<span class="badge badge-warn">Açık</span>`
+          : (t.status === "answered" ? `<span class="badge badge-blue">Yanıtlandı</span>` : `<span class="badge badge-ok">Kapatıldı</span>`);
+        const dt = t.created_at ? new Date(t.created_at * 1000).toLocaleString("tr-TR") : "-";
+        const imgTag = t.attachment_data
+          ? `<div style="margin-top:8px;"><img src="${esc(t.attachment_data)}" alt="Ek görsel" style="max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--border);cursor:pointer;" onclick="window.openImagePreview('${esc(t.attachment_data)}')" /></div>`
+          : "";
+        return `
+          <div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:rgba(15,23,42,0.45);">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <div>
+                <strong>#${t.id} — ${esc(t.subject)}</strong>
+                <span style="margin-left:8px;font-size:12px;color:#93c5fd;">@${esc(t.username || "kullanici")}</span>
+                <span style="margin-left:8px;font-size:11px;color:var(--muted);">${esc(dt)}</span>
+              </div>
+              <div>${stBadge}</div>
+            </div>
+            <div style="font-size:13px;color:var(--text);white-space:pre-wrap;">${esc(t.message)}</div>
+            ${imgTag}
+            ${t.admin_reply ? `<div style="margin-top:10px;padding:8px 10px;border-left:3px solid #38bdf8;background:rgba(56,189,248,0.08);font-size:12.5px;"><strong>Admin Yanıtı:</strong> ${esc(t.admin_reply)}</div>` : ""}
+            <div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+              <input id="tkReply_${t.id}" class="input" type="text" placeholder="Kullanıcıya yanıt yazın..." value="${esc(t.admin_reply || "")}" style="flex:1;min-width:220px;" />
+              <button class="btn btn-sm btn-primary" type="button" onclick="window.replyTicket(${t.id}, 'answered')">Yanıtla</button>
+              <button class="btn btn-sm" type="button" onclick="window.replyTicket(${t.id}, 'closed')">Kapat</button>
+            </div>
+          </div>`;
       }).join("");
     }
 
@@ -422,6 +563,77 @@
       return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    window.openImagePreview = (src) => {
+      if (!src) return;
+      $("modalTitle").textContent = "Ek Görsel Önizleme";
+      $("modalSub").textContent = "";
+      $("modalBody").innerHTML = `<div style="text-align:center;"><img src="${esc(src)}" alt="Görsel" style="max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--border);" /></div>`;
+      $("modalSave").style.display = "none";
+      $("userModal").classList.add("open");
+      modalHandler = null;
+    };
+
+    window.resetUserTime = async (id, username) => {
+      if (!confirm(`${username} kullanıcısının aboneliğini 0 Gün olarak sıfırlamak istediğinize emin misiniz?`)) return;
+      try {
+        const res = await api("/api/admin/user-update", "POST", { user_id: id, op: "reset_time" });
+        showToast(res.message || `${username} süresi 0 Gün olarak sıfırlandı`);
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    window.replyTicket = async (id, status = "answered") => {
+      const inp = $(`tkReply_${id}`);
+      const reply = inp ? inp.value.trim() : "";
+      if (status === "answered" && !reply) {
+        showToast("Yanıt mesajı boş olamaz", false);
+        return;
+      }
+      try {
+        const res = await api("/api/admin/ticket-reply", "POST", {
+          ticket_id: id,
+          reply,
+          status
+        });
+        showToast(res.message || "Destek talebi güncellendi");
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    async function compressAdminImage(file) {
+      if (!file) return "";
+      if (!["image/png", "image/jpeg"].includes(file.type)) {
+        throw new Error("Yalnızca JPG veya PNG görseller yüklenebilir.");
+      }
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = () => reject(new Error("Görsel okunamadı"));
+          im.src = url;
+        });
+        const maxSide = 1280;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          const r = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * r));
+          h = Math.max(1, Math.round(h * r));
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        let out = canvas.toDataURL(file.type === "image/png" && file.size < 350000 ? "image/png" : "image/jpeg", 0.84);
+        if (out.length > 820000) out = canvas.toDataURL("image/jpeg", 0.68);
+        if (out.length > 880000) throw new Error("Görsel çok büyük (< 650 KB seçin).");
+        return out;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
     window.toggleBan = async (id, doBan) => {
       let reason = "";
       if (doBan) {
@@ -443,9 +655,16 @@
     };
 
     window.openTimeModal = (id, username, op) => {
+      $("modalSave").style.display = "";
       $("modalTitle").textContent = op === "add_time" ? `${username} — Süre Ekle` : `${username} — Süreyi Ayarla / Sıfırla`;
       $("modalSub").textContent = op === "set_time" ? "Tüm alanları 0 bırakırsanız abonelik anında 0 Gün olur." : "Mevcut abonelik süresinin üzerine eklenir.";
       $("modalBody").innerHTML = `
+        <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          ${op === "set_time" ? `<button type="button" class="btn btn-sm btn-warn" onclick="$('mDays').value=0;$('mHours').value=0;$('mMins').value=0;">0 Gün (Sıfırla)</button>` : ""}
+          <button type="button" class="btn btn-sm" onclick="$('mDays').value=7;$('mHours').value=0;$('mMins').value=0;">7 Gün</button>
+          <button type="button" class="btn btn-sm" onclick="$('mDays').value=30;$('mHours').value=0;$('mMins').value=0;">30 Gün</button>
+          <button type="button" class="btn btn-sm" onclick="$('mDays').value=365;$('mHours').value=0;$('mMins').value=0;">1 Yıl</button>
+        </div>
         <div class="row-3">
           <div class="field"><label>Gün</label><input id="mDays" class="input" type="number" min="0" value="${op === "add_time" ? 7 : 0}" /></div>
           <div class="field"><label>Saat</label><input id="mHours" class="input" type="number" min="0" max="23" value="0" /></div>
@@ -466,6 +685,7 @@
     };
 
     window.openHwidModal = (id, username, currentHwid) => {
+      $("modalSave").style.display = "";
       $("modalTitle").textContent = `${username} — HWID Değiştir`;
       $("modalSub").textContent = "Kullanıcı cihaz değiştirdiğinde yeni HWID tanımlayın.";
       $("modalBody").innerHTML = `<div class="field"><label>Yeni HWID</label><input id="mHwid" class="input mono" value="${esc(currentHwid)}" /></div>`;
@@ -481,7 +701,10 @@
       };
     };
 
-    $("modalCancel").onclick = () => $("userModal").classList.remove("open");
+    $("modalCancel").onclick = () => {
+      $("modalSave").style.display = "";
+      $("userModal").classList.remove("open");
+    };
     $("modalSave").onclick = async () => {
       try {
         if (modalHandler) await modalHandler();
@@ -523,6 +746,48 @@
         showToast(err.message, false);
       }
     };
+
+    $("vramNotifForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const file = $("vnImageFile").files?.[0];
+        const imageData = file ? await compressAdminImage(file) : "";
+        const res = await api("/api/admin/vram-notify-send", "POST", {
+          title: $("vnTitle").value.trim(),
+          subject: $("vnSubject").value.trim(),
+          message: $("vnMessage").value.trim(),
+          duration_minutes: Number($("vnDuration").value || 0),
+          image_data: imageData,
+          image_url: $("vnImageUrl").value.trim()
+        });
+        $("vnTitle").value = "";
+        $("vnSubject").value = "";
+        $("vnMessage").value = "";
+        $("vnImageFile").value = "";
+        $("vnImageUrl").value = "";
+        showToast(res.message || "Bildirim /vram üzerinden yayınlandı");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    $("vramNotifClearBtn").onclick = async () => {
+      try {
+        const res = await api("/api/admin/vram-notify-clear", "POST", {});
+        showToast(res.message || "Aktif bildirim kaldırıldı");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    };
+
+    if ($("ticketFilter")) {
+      $("ticketFilter").onchange = () => renderTickets(allTicketsCache);
+    }
+    if ($("refreshTicketsBtn")) {
+      $("refreshTicketsBtn").onclick = () => loadAll().catch((e) => showToast(e.message, false));
+    }
 
     $("keyForm").onsubmit = async (e) => {
       e.preventDefault();
