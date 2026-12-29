@@ -102,12 +102,7 @@
         <div class="rm-hero__meta">
           <span id="heroVerLabel">v1.3.0</span>
           <span aria-hidden="true">·</span>
-          <button type="button" class="rm-meta-link" id="openShaModalBtn">
-            <span>SHA-256 doğrulama raporu</span>
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M7 17 17 7M9 7h8v8" />
-            </svg>
-          </button>
+          <span>Windows 10 / 11 (x64)</span>
         </div>
       </div>
 
@@ -228,18 +223,6 @@
           <div class="rm-faq-list" id="faqList">
             <div class="rm-faq-item is-open">
               <button type="button" class="rm-faq-q" aria-expanded="true">
-                <span>NopusLauncher güvenli mi?</span>
-                <span class="rm-faq-icon" aria-hidden="true"></span>
-              </button>
-              <div class="rm-faq-a">
-                <p>
-                  Güncel sürümün SHA-256 doğrulama özetini ve yayın bilgilerini indirme düğmesinin hemen altındaki doğrulama bağlantısından kontrol edebilir, kurulumdan önce dosya bütünlüğünü doğrulayabilirsin.
-                </p>
-              </div>
-            </div>
-
-            <div class="rm-faq-item">
-              <button type="button" class="rm-faq-q" aria-expanded="false">
                 <span>NopusLauncher hangi sistemlerde çalışır?</span>
                 <span class="rm-faq-icon" aria-hidden="true"></span>
               </button>
@@ -324,33 +307,6 @@
     </div>
   </footer>
 
-  <!-- SHA-256 & Sürüm Doğrulama Modalı -->
-  <div class="rm-modal" id="shaModal" aria-hidden="true" role="dialog" aria-labelledby="shaModalTitle">
-    <div class="rm-modal__card">
-      <div class="rm-modal__head">
-        <h3 id="shaModalTitle">NopusLauncher Doğrulama Bilgileri</h3>
-        <button type="button" class="rm-modal__close" id="closeShaModalBtn" aria-label="Kapat">×</button>
-      </div>
-      <div class="rm-modal__body">
-        <div class="rm-kv">
-          <span>Sürüm</span>
-          <strong id="shaVerText">v1.3.0</strong>
-        </div>
-        <div class="rm-kv">
-          <span>Kurulum Dosyası</span>
-          <strong>setupnopus.msi (x64)</strong>
-        </div>
-        <div class="rm-kv rm-kv--col">
-          <span>SHA-256 Özeti</span>
-          <code id="shaHashText">Yükleniyor...</code>
-        </div>
-        <p class="rm-modal__note">
-          Canlı veriler <code>/version.json</code> uç noktasından otomatik alınır.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <script src="/app.js?v=130"></script>
+  <script src="/app.js?v=131"></script>
 </body>
 </html>

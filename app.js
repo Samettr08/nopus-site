@@ -161,39 +161,14 @@
     });
   });
 
-  // SHA-256 Verification Modal + live /version.json sync
-  const shaModal = document.getElementById('shaModal');
-  const openBtn = document.getElementById('openShaModalBtn');
-  const closeBtn = document.getElementById('closeShaModalBtn');
+  // Live /version.json label sync
   const heroVerLabel = document.getElementById('heroVerLabel');
-  const shaVerText = document.getElementById('shaVerText');
-  const shaHashText = document.getElementById('shaHashText');
-
-  const toggleModal = (open) => {
-    if (!shaModal) return;
-    shaModal.classList.toggle('is-open', open);
-    shaModal.setAttribute('aria-hidden', open ? 'false' : 'true');
-  };
-
-  openBtn?.addEventListener('click', () => toggleModal(true));
-  closeBtn?.addEventListener('click', () => toggleModal(false));
-  shaModal?.addEventListener('click', (e) => {
-    if (e.target === shaModal) toggleModal(false);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') toggleModal(false);
-  });
 
   fetch('/version.json', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((v) => {
-      if (!v) return;
-      if (v.version) {
-        if (heroVerLabel) heroVerLabel.textContent = `v${v.version}`;
-        if (shaVerText) shaVerText.textContent = `v${v.version}`;
-      }
-      if (v.sha256 && shaHashText) {
-        shaHashText.textContent = v.sha256;
+      if (v && v.version && heroVerLabel) {
+        heroVerLabel.textContent = `v${v.version}`;
       }
     })
     .catch(() => {});
