@@ -48,7 +48,7 @@ export default async function handler(req, res) {
   return sendJson(res, 200, {
     type: 4,
     data: {
-      content: "NopusLauncher — Güncel abonelik ve destek için: https://nopusdevelopment.com.tr | https://discord.gg/s6BvNHan7R"
+      content: "NopusLauncher — Güncel abonelik ve destek için: https://nopusdevelopment.com.tr | https://discord.gg/etX6YTJ8DY"
     }
   });
 }

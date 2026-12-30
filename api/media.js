@@ -151,15 +151,15 @@ export default async function handler(req, res) {
     if (tmdbId) {
       if (isSeries) {
         candidates.push(
-          `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
-          `https://vidfast.pro/tv/${tmdbId}/${season}/${episode}?autoPlay=true&theme=e50914`,
+          `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
+          `https://vidfast.pro/tv/${tmdbId}/${season}/${episode}?autoPlay=true&theme=1a9fff`,
           `https://vidsrc.su/embed/tv/${tmdbId}/${season}/${episode}`,
           `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`
         );
       } else {
         candidates.push(
-          `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
-          `https://vidfast.pro/movie/${tmdbId}?autoPlay=true&theme=e50914`,
+          `https://vidlink.pro/movie/${tmdbId}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
+          `https://vidfast.pro/movie/${tmdbId}?autoPlay=true&theme=1a9fff`,
           `https://vidsrc.su/embed/movie/${tmdbId}`,
           `https://vidsrc.pm/embed/movie/${tmdbId}`
         );

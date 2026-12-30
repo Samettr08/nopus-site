@@ -508,7 +508,7 @@ export default async function handler(req, res) {
     const cached = await readMusicCache(cacheKey, now);
     if (cached?.items?.length) {
       return sendJson(res, 200, cached, {
-        "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600"
+        "Cache-Control": "public, s-maxage=900, stale-while-revalidate=300"
       });
     }
     const items = await searchSingleTracks(q);
@@ -517,7 +517,7 @@ export default async function handler(req, res) {
       await writeMusicCache(cacheKey, payload, 86400 * 5, now);
     }
     return sendJson(res, 200, payload, {
-      "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600"
+      "Cache-Control": "public, s-maxage=900, stale-while-revalidate=300"
     });
   }
 
@@ -530,16 +530,16 @@ export default async function handler(req, res) {
   const cached = await readMusicCache(cacheKey, now);
   if (cached?.items?.length) {
     return sendJson(res, 200, cached, {
-      "Cache-Control": "public, s-maxage=14400, stale-while-revalidate=3600"
+      "Cache-Control": "public, s-maxage=900, stale-while-revalidate=300"
     });
   }
 
   const items = await fetchPlaylistCatalog(safePlaylist);
   const payload = { ok: true, youtube_configured: Boolean(ytKey), items };
   if (items.length > 0) {
-    await writeMusicCache(cacheKey, payload, 21600, now);
+    await writeMusicCache(cacheKey, payload, 900, now);
   }
   return sendJson(res, 200, payload, {
-    "Cache-Control": "public, s-maxage=14400, stale-while-revalidate=3600"
+    "Cache-Control": "public, s-maxage=900, stale-while-revalidate=300"
   });
 }

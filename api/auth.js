@@ -40,7 +40,7 @@ function buildUserPayload(user, now) {
     ban_reason: String(user.ban_reason || ""),
     trial_granted: Number(user.trial_granted || 0) === 1,
     created_at: Number(user.created_at || 0),
-    discord_url: "https://discord.gg/s6BvNHan7R"
+    discord_url: "https://discord.gg/etX6YTJ8DY"
   };
 }
 
