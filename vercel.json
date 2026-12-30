@@ -10,7 +10,8 @@
     { "source": "/api/admin/:action", "destination": "/api/admin?action=:action" },
     { "source": "/api/getkey/:action", "destination": "/api/getkey?action=:action" },
     { "source": "/api/logs/:action", "destination": "/api/logs?action=:action" },
-    { "source": "/api/music/:action", "destination": "/api/music?action=:action" }
+    { "source": "/api/music/:action", "destination": "/api/music?action=:action" },
+    { "source": "/api/media/:action", "destination": "/api/media?action=:action" }
   ],
   "headers": [
     {
@@ -36,7 +37,7 @@
       ]
     },
     {
-      "source": "/(api/.*|vram)",
+      "source": "/(api/auth.*|api/admin.*|api/getkey.*|api/logs.*|version\\.json)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" }
       ]

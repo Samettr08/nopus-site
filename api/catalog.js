@@ -49,15 +49,17 @@ export default async function handler(req, res) {
 
   // "list" returns public summary metadata of community games (NEVER keys/lua)
   if (action === "list" && req.method === "GET") {
-    const rlList = await checkRateLimit(`catalog_list:${ip}`, 60, 60, 120);
+    const rlList = await checkRateLimit(`catalog_list:${ip}`, 90, 60, 120);
     if (!rlList.allowed) {
       return sendJson(res, 429, { error: `Çok fazla katalog isteği. ${rlList.retryAfter} sn bekleyin.` });
     }
     const rows = await dbQuery(
       `SELECT appid, name, header_image, short_description, genres, depot_count, dlc_count, updated_at
-       FROM community_games ORDER BY updated_at DESC LIMIT 200`
+       FROM community_games ORDER BY updated_at DESC LIMIT 250`
     );
-    return sendJson(res, 200, { ok: true, games: rows.results });
+    return sendJson(res, 200, { ok: true, games: rows.results }, {
+      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=180"
+    });
   }
 
   const sigCheck = await verifyLauncherSignature(req, body, `catalog:${action}`);

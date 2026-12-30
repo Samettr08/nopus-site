@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     }
   }
 
-  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Cache-Control", "public, s-maxage=5, stale-while-revalidate=15");
 
   try {
     const now = nowSec();
