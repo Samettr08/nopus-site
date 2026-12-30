@@ -81,6 +81,7 @@
           <div class="row" style="gap:8px;align-items:center;">
             <span id="vramSnowBadge" class="badge badge-blue">Kar: ...</span>
             <span id="vramMaintBadge" class="badge badge-ok">Bakım: ...</span>
+            <span id="vramSupportBadge" class="badge badge-warn">Destek: ...</span>
             <a class="btn btn-sm" href="/vram" target="_blank" rel="noopener">/vram JSON ↗</a>
           </div>
         </div>
@@ -103,6 +104,19 @@
             <div class="field" style="margin:0;">
               <label for="vramMaintMsg">Bakım Mesajı (<span class="mono">maintenance_message</span>)</label>
               <input id="vramMaintMsg" class="input" type="text" maxlength="400" placeholder="Sistem bakım çalışması yapılıyor..." />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <div class="field" style="margin:0;">
+              <label for="vramSupportEnabled">Destek Talepleri (<span class="mono">support_enabled</span>)</label>
+              <select id="vramSupportEnabled" class="select">
+                <option value="false">false — Destek Talepleri Geçici Kapalı</option>
+                <option value="true">true — Destek Talepleri Açık</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="vramSupportMsg">Destek Kapalı Uyarı Mesajı (<span class="mono">support_disabled_message</span>)</label>
+              <input id="vramSupportMsg" class="input" type="text" maxlength="400" placeholder="Saldırı/spam nedeniyle geçici olarak kapalıdır..." />
             </div>
           </div>
           <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:12px;">
@@ -213,7 +227,9 @@
                 <button type="button" class="btn btn-sm preset-btn" data-d="2" data-h="2" data-m="2">2g 2s 2dk</button>
                 <button type="button" class="btn btn-sm preset-btn" data-d="7" data-h="0" data-m="0">7 Gün</button>
                 <button type="button" class="btn btn-sm preset-btn" data-d="30" data-h="0" data-m="0">30 Gün</button>
+                <button type="button" class="btn btn-sm badge-rainbow" id="presetUnlimitedBtn">∞ Sınırsız</button>
               </div>
+              <input type="hidden" id="durUnlimited" value="0" />
             </div>
 
             <div class="field">
@@ -284,15 +300,18 @@
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
           <div>
             <h2 class="card-title" style="margin:0;">Kullanıcı Destek Talepleri</h2>
-            <p class="card-sub" style="margin:4px 0 0;">Site üzerinden açılan talepleri, eklenen görselleri ve abonelik sorularını buradan yanıtlayın.</p>
+            <p class="card-sub" style="margin:4px 0 0;">Site üzerinden açılan talepleri, eklenen görselleri ve abonelik sorularını buradan yanıtlayın veya temizleyin.</p>
           </div>
-          <div class="row" style="gap:8px;align-items:center;">
-            <select id="ticketFilter" class="select" style="width:auto;min-width:160px;">
+          <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+            <button id="toggleSupportQuickBtn" class="btn btn-sm btn-warn" type="button">Destek: Kapalı</button>
+            <select id="ticketFilter" class="select" style="width:auto;min-width:150px;">
               <option value="all">Tümü</option>
               <option value="open">Açık Talepler</option>
               <option value="answered">Yanıtlananlar</option>
               <option value="closed">Kapatılanlar</option>
             </select>
+            <button id="purgeBannedTicketsBtn" class="btn btn-sm btn-warn" type="button">Banlıları Sil</button>
+            <button id="purgeAllTicketsBtn" class="btn btn-sm btn-danger" type="button">Tümünü Sil</button>
             <button id="refreshTicketsBtn" class="btn btn-sm" type="button">Yenile</button>
           </div>
         </div>
@@ -386,20 +405,34 @@
       renderTickets(allTicketsCache);
     }
 
+    let currentSupportEnabled = false;
+
     function renderVram(cfg) {
       const isSnow = String(cfg.snow) === "true";
       const isMaint = String(cfg.maintenance) === "true";
+      const isSupport = String(cfg.support_enabled) === "true";
+      currentSupportEnabled = isSupport;
       $("vramSnow").value = isSnow ? "true" : "false";
       $("vramMaintenance").value = isMaint ? "true" : "false";
       $("vramMaintMsg").value = cfg.maintenance_message || "";
+      if ($("vramSupportEnabled")) $("vramSupportEnabled").value = isSupport ? "true" : "false";
+      if ($("vramSupportMsg")) $("vramSupportMsg").value = cfg.support_disabled_message || "";
 
       $("vramSnowBadge").textContent = isSnow ? "Kar: Aktif (true)" : "Kar: Kapalı (false)";
       $("vramSnowBadge").className = isSnow ? "badge badge-blue" : "badge badge-warn";
       $("vramMaintBadge").textContent = isMaint ? "Bakım: AKTİF" : "Bakım: Kapalı";
       $("vramMaintBadge").className = isMaint ? "badge badge-bad" : "badge badge-ok";
+      if ($("vramSupportBadge")) {
+        $("vramSupportBadge").textContent = isSupport ? "Destek: Açık" : "Destek: KAPALI";
+        $("vramSupportBadge").className = isSupport ? "badge badge-ok" : "badge badge-bad";
+      }
+      if ($("toggleSupportQuickBtn")) {
+        $("toggleSupportQuickBtn").textContent = isSupport ? "Desteği Kapat (Spam Koruması)" : "Desteği Aç (Şu an Kapalı)";
+        $("toggleSupportQuickBtn").className = isSupport ? "btn btn-sm btn-warn" : "btn btn-sm btn-success";
+      }
 
       const extras = Object.entries(cfg).filter(
-        ([k]) => !["snow", "maintenance", "maintenance_message"].includes(k)
+        ([k]) => !["snow", "maintenance", "maintenance_message", "support_enabled", "support_disabled_message"].includes(k)
       );
       const wrap = $("vramExtraRows");
       if (!extras.length) {
@@ -463,9 +496,11 @@
       tbody.innerHTML = users.map((u) => {
         const badge = u.is_banned
           ? `<span class="badge badge-bad">YASAKLI</span>`
-          : (u.remaining_seconds > 0
-            ? `<span class="badge badge-ok">${u.remaining_text}</span>`
-            : `<span class="badge badge-warn">0 Gün</span>`);
+          : (u.is_unlimited
+            ? `<span class="badge badge-rainbow">∞ Sınırsız Üye</span>`
+            : (u.remaining_seconds > 0
+              ? `<span class="badge badge-ok">${u.remaining_text}</span>`
+              : `<span class="badge badge-warn">0 Gün</span>`));
         return `
           <tr>
             <td><strong>${esc(u.username)}</strong><div style="font-size:11px;color:var(--muted);">${esc(u.last_ip || "")}</div></td>
@@ -475,6 +510,7 @@
               <div class="row" style="gap:4px;flex-wrap:wrap;">
                 <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'add_time')">+Süre</button>
                 <button class="btn btn-sm" onclick="window.openTimeModal(${u.id}, '${esc(u.username)}', 'set_time')">Ayarla</button>
+                <button class="btn btn-sm badge-rainbow" style="cursor:pointer;" onclick="window.setUserUnlimited(${u.id}, '${esc(u.username)}')">∞ Sınırsız</button>
                 <button class="btn btn-sm btn-warn" style="border-color:rgba(245,158,11,0.45);color:#fcd34d;" onclick="window.resetUserTime(${u.id}, '${esc(u.username)}')">Sıfırla (0G)</button>
                 <button class="btn btn-sm" onclick="window.openHwidModal(${u.id}, '${esc(u.username)}', '${esc(u.hwid)}')">HWID</button>
                 ${u.is_banned
@@ -500,8 +536,9 @@
           ? `<span class="badge badge-warn">Açık</span>`
           : (t.status === "answered" ? `<span class="badge badge-blue">Yanıtlandı</span>` : `<span class="badge badge-ok">Kapatıldı</span>`);
         const dt = t.created_at ? new Date(t.created_at * 1000).toLocaleString("tr-TR") : "-";
-        const imgTag = t.attachment_data
-          ? `<div style="margin-top:8px;"><img src="${esc(t.attachment_data)}" alt="Ek görsel" style="max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--border);cursor:pointer;" onclick="window.openImagePreview('${esc(t.attachment_data)}')" /></div>`
+        const imgSrc = t.image_data || t.attachment_data || "";
+        const imgTag = imgSrc
+          ? `<div style="margin-top:8px;"><img src="${esc(imgSrc)}" alt="Ek görsel" style="max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--border);cursor:pointer;" onclick="window.openImagePreview('${esc(imgSrc)}')" /></div>`
           : "";
         return `
           <div style="border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:rgba(15,23,42,0.45);">
@@ -509,9 +546,13 @@
               <div>
                 <strong>#${t.id} — ${esc(t.subject)}</strong>
                 <span style="margin-left:8px;font-size:12px;color:#93c5fd;">@${esc(t.username || "kullanici")}</span>
+                ${Number(t.user_is_banned || 0) === 1 ? `<span class="badge badge-bad" style="margin-left:6px;">YASAKLI</span>` : ""}
                 <span style="margin-left:8px;font-size:11px;color:var(--muted);">${esc(dt)}</span>
               </div>
-              <div>${stBadge}</div>
+              <div class="row" style="gap:6px;align-items:center;">
+                ${stBadge}
+                <button class="btn btn-sm btn-danger" type="button" onclick="window.deleteTicket(${t.id})">Sil</button>
+              </div>
             </div>
             <div style="font-size:13px;color:var(--text);white-space:pre-wrap;">${esc(t.message)}</div>
             ${imgTag}
@@ -520,6 +561,7 @@
               <input id="tkReply_${t.id}" class="input" type="text" placeholder="Kullanıcıya yanıt yazın..." value="${esc(t.admin_reply || "")}" style="flex:1;min-width:220px;" />
               <button class="btn btn-sm btn-primary" type="button" onclick="window.replyTicket(${t.id}, 'answered')">Yanıtla</button>
               <button class="btn btn-sm" type="button" onclick="window.replyTicket(${t.id}, 'closed')">Kapat</button>
+              ${Number(t.user_is_banned || 0) !== 1 && t.user_id ? `<button class="btn btn-sm btn-danger" type="button" onclick="window.banAndPurgeTicketUser(${t.user_id}, '${esc(t.username || "kullanici")}')">Banla + Sil</button>` : ""}
             </div>
           </div>`;
       }).join("");
@@ -545,7 +587,7 @@
               <button class="btn btn-sm" style="margin-left:6px;padding:2px 6px;" onclick="navigator.clipboard.writeText('${esc(k.code)}')">Kopyala</button>
             </td>
             <td>${k.key_type === "top" ? '<span class="badge badge-blue">Top Key</span>' : '<span class="badge badge-ok">Bireysel</span>'}</td>
-            <td>${esc(k.duration_text)}</td>
+            <td>${k.is_unlimited ? '<span class="badge badge-rainbow">∞ Sınırsız</span>' : esc(k.duration_text)}</td>
             <td class="mono">${k.use_count} / ${maxTxt}</td>
             <td class="mono">${k.bound_hwid ? esc(k.bound_hwid.slice(0, 14) + "…") : esc(k.used_by_username || "-")}</td>
             <td style="color:var(--muted);">${esc(k.note || "-")}</td>
@@ -582,6 +624,15 @@
       } catch (e) { showToast(e.message, false); }
     };
 
+    window.setUserUnlimited = async (id, username) => {
+      if (!confirm(`${username} kullanıcısına ∞ Sınırsız (Rainbow) üyelik tanımlansın mı?`)) return;
+      try {
+        const res = await api("/api/admin/user-update", "POST", { user_id: id, op: "set_unlimited" });
+        showToast(res.message || `${username} artık Sınırsız üye!`);
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
     window.replyTicket = async (id, status = "answered") => {
       const inp = $(`tkReply_${id}`);
       const reply = inp ? inp.value.trim() : "";
@@ -596,6 +647,28 @@
           status
         });
         showToast(res.message || "Destek talebi güncellendi");
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    window.deleteTicket = async (id) => {
+      if (!confirm(`Destek talebi #${id} kalıcı olarak silinsin mi?`)) return;
+      try {
+        const res = await api("/api/admin/ticket-delete", "POST", { mode: "single", ticket_id: id });
+        showToast(res.message || "Talep silindi");
+        await loadAll();
+      } catch (e) { showToast(e.message, false); }
+    };
+
+    window.banAndPurgeTicketUser = async (userId, username) => {
+      if (!confirm(`${username} yasaklansın ve açtığı tüm destek talepleri silinsin mi?`)) return;
+      try {
+        const res = await api("/api/admin/user-update", "POST", {
+          user_id: userId,
+          op: "ban",
+          reason: "Destek talebi spam/saldırı"
+        });
+        showToast(res.message || `${username} yasaklandı ve mesajları silindi`);
         await loadAll();
       } catch (e) { showToast(e.message, false); }
     };
@@ -722,11 +795,25 @@
     };
     document.querySelectorAll(".preset-btn").forEach((b) => {
       b.onclick = () => {
+        $("durUnlimited").value = "0";
+        if ($("presetUnlimitedBtn")) $("presetUnlimitedBtn").style.outline = "none";
         $("durDays").value = b.dataset.d;
         $("durHours").value = b.dataset.h;
         $("durMins").value = b.dataset.m;
       };
     });
+    if ($("presetUnlimitedBtn")) {
+      $("presetUnlimitedBtn").onclick = () => {
+        const next = $("durUnlimited").value === "1" ? "0" : "1";
+        $("durUnlimited").value = next;
+        $("presetUnlimitedBtn").style.outline = next === "1" ? "2px solid #fff" : "none";
+        if (next === "1") {
+          $("durDays").value = 0;
+          $("durHours").value = 0;
+          $("durMins").value = 0;
+        }
+      };
+    }
 
     $("vramForm").onsubmit = async (e) => {
       e.preventDefault();
@@ -735,6 +822,8 @@
           snow: $("vramSnow").value,
           maintenance: $("vramMaintenance").value,
           maintenance_message: $("vramMaintMsg").value.trim(),
+          support_enabled: $("vramSupportEnabled") ? $("vramSupportEnabled").value : "false",
+          support_disabled_message: $("vramSupportMsg") ? $("vramSupportMsg").value.trim() : "",
           custom_key: $("vramCustomKey").value.trim(),
           custom_value: $("vramCustomVal").value.trim()
         });
@@ -788,19 +877,59 @@
     if ($("refreshTicketsBtn")) {
       $("refreshTicketsBtn").onclick = () => loadAll().catch((e) => showToast(e.message, false));
     }
+    if ($("toggleSupportQuickBtn")) {
+      $("toggleSupportQuickBtn").onclick = async () => {
+        const next = !currentSupportEnabled;
+        try {
+          const res = await api("/api/admin/vram-set", "POST", {
+            support_enabled: next ? "true" : "false"
+          });
+          renderVram(res.config || {});
+          showToast(next ? "Destek talepleri tekrar açıldı" : "Destek talepleri geçici olarak kapatıldı");
+        } catch (err) {
+          showToast(err.message, false);
+        }
+      };
+    }
+    if ($("purgeBannedTicketsBtn")) {
+      $("purgeBannedTicketsBtn").onclick = async () => {
+        if (!confirm("Yasaklı kullanıcıların açtığı tüm destek talepleri silinsin mi?")) return;
+        try {
+          const res = await api("/api/admin/ticket-delete", "POST", { mode: "banned" });
+          showToast(res.message || "Spam talepler temizlendi");
+          await loadAll();
+        } catch (err) {
+          showToast(err.message, false);
+        }
+      };
+    }
+    if ($("purgeAllTicketsBtn")) {
+      $("purgeAllTicketsBtn").onclick = async () => {
+        if (!confirm("DİKKAT: Veritabanındaki TÜM destek talepleri kalıcı olarak silinsin mi?")) return;
+        try {
+          const res = await api("/api/admin/ticket-delete", "POST", { mode: "all" });
+          showToast(res.message || "Tüm destek talepleri silindi");
+          await loadAll();
+        } catch (err) {
+          showToast(err.message, false);
+        }
+      };
+    }
 
     $("keyForm").onsubmit = async (e) => {
       e.preventDefault();
       try {
+        const isUnlimited = $("durUnlimited")?.value === "1";
         const res = await api("/api/admin/key-create", "POST", {
           mode: $("keyMode").value,
           key_type: $("keyType").value,
           custom_code: $("customCode").value.trim(),
           count: Number($("keyCount").value || 1),
           max_uses: Number($("maxUses").value || 10),
-          days: Number($("durDays").value || 0),
-          hours: Number($("durHours").value || 0),
-          minutes: Number($("durMins").value || 0),
+          unlimited: isUnlimited,
+          days: isUnlimited ? 0 : Number($("durDays").value || 0),
+          hours: isUnlimited ? 0 : Number($("durHours").value || 0),
+          minutes: isUnlimited ? 0 : Number($("durMins").value || 0),
           note: $("keyNote").value.trim()
         });
         $("createdKeysOut").innerHTML = `<strong>Üretildi (${esc(res.duration_text)}):</strong><br><span class="mono">${res.codes.map(esc).join("<br>")}</span>`;

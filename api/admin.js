@@ -23,6 +23,8 @@ import {
   sanitizeHwid,
   sanitizeImageDataUrl,
   sendJson,
+  UNLIMITED_EXPIRES_AT,
+  UNLIMITED_THRESHOLD_SEC,
   verifyAdminCredentials
 } from "../lib/security.js";
 
@@ -176,11 +178,14 @@ export default async function handler(req, res) {
       );
     }
     const users = rows.results.map((u) => {
-      const rem = Math.max(0, Number(u.subscription_expires_at || 0) - now);
+      const exp = Number(u.subscription_expires_at || 0);
+      const rem = Math.max(0, exp - now);
+      const isUnlimited = Number(u.is_banned) !== 1 && (exp >= UNLIMITED_EXPIRES_AT || rem >= UNLIMITED_THRESHOLD_SEC);
       return {
         ...u,
         remaining_seconds: rem,
-        remaining_text: Number(u.is_banned) === 1 ? "YASAKLI" : formatRemainingSeconds(rem)
+        is_unlimited: isUnlimited,
+        remaining_text: Number(u.is_banned) === 1 ? "YASAKLI" : (isUnlimited ? "∞ Sınırsız" : formatRemainingSeconds(rem))
       };
     });
     return sendJson(res, 200, { ok: true, users, server_time: now });
@@ -200,6 +205,7 @@ export default async function handler(req, res) {
     if (op === "ban") {
       const reason = String(body.reason || "Kural ihlali").trim().slice(0, 200);
       await dbRun(`UPDATE users SET is_banned = 1, ban_reason = ? WHERE id = ?`, [reason, userId]);
+      await dbRun(`DELETE FROM support_tickets WHERE user_id = ?`, [userId]).catch(() => {});
       await writeAuditLog({
         level: "admin",
         eventType: "user_ban",
@@ -207,9 +213,9 @@ export default async function handler(req, res) {
         target: user.username,
         ip,
         hwid: user.hwid,
-        detail: `Kullanıcı yasaklandı: ${reason}`
+        detail: `Kullanıcı yasaklandı ve destek mesajları silindi: ${reason}`
       });
-      return sendJson(res, 200, { ok: true, message: `${user.username} yasaklandı` });
+      return sendJson(res, 200, { ok: true, message: `${user.username} yasaklandı ve destek talepleri temizlendi` });
     }
 
     if (op === "unban") {
@@ -240,6 +246,20 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { ok: true, message: `${user.username} süresi 0 güne sıfırlandı` });
     }
 
+    if (op === "set_unlimited") {
+      await dbRun(`UPDATE users SET subscription_expires_at = ? WHERE id = ?`, [UNLIMITED_EXPIRES_AT, userId]);
+      await writeAuditLog({
+        level: "admin",
+        eventType: "subscription_unlimited",
+        actor: session.username,
+        target: user.username,
+        ip,
+        hwid: user.hwid,
+        detail: "Kullanıcıya Sınırsız (Rainbow) üyelik tanımlandı"
+      });
+      return sendJson(res, 200, { ok: true, message: `${user.username} artık Sınırsız (Rainbow) üye!` });
+    }
+
     if (op === "add_time" || op === "set_time") {
       const days = Math.max(0, Number(body.days || 0));
       const hours = Math.max(0, Number(body.hours || 0));
@@ -247,9 +267,10 @@ export default async function handler(req, res) {
       const totalSec = Math.floor(days * 86400 + hours * 3600 + minutes * 60);
       let nextExp = now;
       if (op === "add_time") {
-        nextExp = Math.max(now, Number(user.subscription_expires_at || 0)) + totalSec;
+        const curExp = Number(user.subscription_expires_at || 0);
+        nextExp = curExp >= UNLIMITED_EXPIRES_AT ? UNLIMITED_EXPIRES_AT : Math.max(now, curExp) + totalSec;
       } else {
-        nextExp = totalSec === 0 ? 0 : now + totalSec;
+        nextExp = totalSec === 0 ? 0 : (totalSec >= UNLIMITED_THRESHOLD_SEC ? UNLIMITED_EXPIRES_AT : now + totalSec);
       }
       await dbRun(`UPDATE users SET subscription_expires_at = ? WHERE id = ?`, [nextExp, userId]);
       await writeAuditLog({
@@ -298,6 +319,7 @@ export default async function handler(req, res) {
     );
     const keys = rows.results.map((k) => ({
       ...k,
+      is_unlimited: Number(k.duration_seconds || 0) >= UNLIMITED_THRESHOLD_SEC,
       duration_text: formatRemainingSeconds(k.duration_seconds)
     }));
     return sendJson(res, 200, { ok: true, keys });
@@ -310,10 +332,13 @@ export default async function handler(req, res) {
     const keyType = body.key_type === "top" ? "top" : "individual";
     const mode = body.mode === "custom" ? "custom" : "random";
     const count = mode === "custom" ? 1 : Math.min(50, Math.max(1, Number(body.count || 1)));
-    const days = Math.max(0, Number(body.days || 0));
-    const hours = Math.max(0, Number(body.hours || 0));
-    const minutes = Math.max(0, Number(body.minutes || 0));
-    const durationSec = Math.floor(days * 86400 + hours * 3600 + minutes * 60);
+    const isUnlimitedKey = body.unlimited === true || String(body.days || "").toLowerCase() === "unlimited";
+    const days = isUnlimitedKey ? 0 : Math.max(0, Number(body.days || 0));
+    const hours = isUnlimitedKey ? 0 : Math.max(0, Number(body.hours || 0));
+    const minutes = isUnlimitedKey ? 0 : Math.max(0, Number(body.minutes || 0));
+    const durationSec = isUnlimitedKey
+      ? 3153600000
+      : Math.floor(days * 86400 + hours * 3600 + minutes * 60);
     if (durationSec < 60) {
       return sendJson(res, 400, { error: "Anahtar süresi en az 1 dakika olmalıdır" });
     }
@@ -414,6 +439,16 @@ export default async function handler(req, res) {
         msg ||
         "NopusLauncher şu anda bakım çalışması nedeniyle geçici olarak kapalıdır. Kısa süre içinde tekrar açılacaktır.";
     }
+    if (body.support_enabled !== undefined) {
+      patch.support_enabled =
+        body.support_enabled === true || String(body.support_enabled).toLowerCase() === "true" ? "true" : "false";
+    }
+    if (body.support_disabled_message !== undefined) {
+      const smsg = String(body.support_disabled_message || "").trim();
+      patch.support_disabled_message =
+        smsg ||
+        "Destek talebi sistemi saldırı/spam nedeniyle geçici olarak kapalıdır. Acil durumlar için Discord sunucumuza ulaşabilirsiniz.";
+    }
     if (body.custom_key) {
       const cKey = String(body.custom_key).trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
       if (cKey && cKey !== "ok" && cKey !== "updated_at") {
@@ -432,7 +467,7 @@ export default async function handler(req, res) {
       actor: session.username,
       target: "/vram",
       ip,
-      detail: `snow=${updated.values.snow}, maintenance=${updated.values.maintenance}`
+      detail: `snow=${updated.values.snow}, maintenance=${updated.values.maintenance}, support=${updated.values.support_enabled}`
     });
 
     return sendJson(res, 200, {
@@ -440,7 +475,7 @@ export default async function handler(req, res) {
       config: updated.values,
       rows: updated.rows,
       updated_at: updated.updated_at,
-      message: "/vram ayarları kaydedildi ve anında aktif edildi"
+      message: "Ayarlar kaydedildi ve anında aktif edildi"
     });
   }
 
@@ -501,11 +536,18 @@ export default async function handler(req, res) {
     const statusFilter = String(req.query?.status || "all").toLowerCase().trim();
     const rows = ["open", "answered", "closed"].includes(statusFilter)
       ? await dbQuery(
-          `SELECT * FROM support_tickets WHERE status = ? ORDER BY created_at DESC LIMIT 100`,
+          `SELECT t.*, COALESCE(u.is_banned, 0) as user_is_banned
+           FROM support_tickets t
+           LEFT JOIN users u ON u.id = t.user_id
+           WHERE t.status = ?
+           ORDER BY t.created_at DESC LIMIT 100`,
           [statusFilter]
         )
       : await dbQuery(
-          `SELECT * FROM support_tickets ORDER BY CASE WHEN status = 'open' THEN 0 WHEN status = 'answered' THEN 1 ELSE 2 END, created_at DESC LIMIT 100`
+          `SELECT t.*, COALESCE(u.is_banned, 0) as user_is_banned
+           FROM support_tickets t
+           LEFT JOIN users u ON u.id = t.user_id
+           ORDER BY CASE WHEN t.status = 'open' THEN 0 WHEN t.status = 'answered' THEN 1 ELSE 2 END, t.created_at DESC LIMIT 100`
         );
     return sendJson(res, 200, { ok: true, tickets: rows.results });
   }
@@ -537,6 +579,59 @@ export default async function handler(req, res) {
       detail: `Durum: ${nextStatus}${reply ? ` — Yanıt: ${reply.slice(0, 80)}` : ""}`
     });
     return sendJson(res, 200, { ok: true, message: `Talep #${ticketId} güncellendi` });
+  }
+
+  if (action === "ticket-delete") {
+    if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
+    const body = await readJsonBody(req);
+    const mode = String(body.mode || "single").trim().toLowerCase();
+
+    if (mode === "all") {
+      const delRes = await dbRun(`DELETE FROM support_tickets`);
+      const count = Number(delRes?.meta?.changes || 0);
+      await writeAuditLog({
+        level: "admin",
+        eventType: "support_tickets_purge_all",
+        actor: session.username,
+        target: `${count} talep`,
+        ip,
+        detail: "Tüm destek talepleri yönetici tarafından silindi"
+      });
+      return sendJson(res, 200, { ok: true, deleted: count, message: `${count} destek talebi silindi` });
+    }
+
+    if (mode === "banned") {
+      const delRes = await dbRun(
+        `DELETE FROM support_tickets WHERE user_id IN (SELECT id FROM users WHERE is_banned = 1)`
+      );
+      const count = Number(delRes?.meta?.changes || 0);
+      await writeAuditLog({
+        level: "admin",
+        eventType: "support_tickets_purge_banned",
+        actor: session.username,
+        target: `${count} talep`,
+        ip,
+        detail: "Yasaklı kullanıcıların destek talepleri silindi"
+      });
+      return sendJson(res, 200, { ok: true, deleted: count, message: `Yasaklı hesaplardan ${count} spam talep silindi` });
+    }
+
+    const ticketId = Number(body.ticket_id || 0);
+    if (!Number.isInteger(ticketId) || ticketId <= 0) {
+      return sendJson(res, 400, { error: "Geçersiz talep ID" });
+    }
+    const existing = await dbFirst(`SELECT id, username FROM support_tickets WHERE id = ?`, [ticketId]);
+    if (!existing) return sendJson(res, 404, { error: "Destek talebi bulunamadı" });
+    await dbRun(`DELETE FROM support_tickets WHERE id = ?`, [ticketId]);
+    await writeAuditLog({
+      level: "admin",
+      eventType: "support_ticket_delete",
+      actor: session.username,
+      target: `#${ticketId} (${existing.username})`,
+      ip,
+      detail: "Destek talebi yönetici tarafından silindi"
+    });
+    return sendJson(res, 200, { ok: true, message: `Talep #${ticketId} silindi` });
   }
 
   return sendJson(res, 404, { error: "Bilinmeyen yönetici işlemi" });

@@ -49,6 +49,10 @@ export default async function handler(req, res) {
 
   // "list" returns public summary metadata of community games (NEVER keys/lua)
   if (action === "list" && req.method === "GET") {
+    const rlList = await checkRateLimit(`catalog_list:${ip}`, 60, 60, 120);
+    if (!rlList.allowed) {
+      return sendJson(res, 429, { error: `Çok fazla katalog isteği. ${rlList.retryAfter} sn bekleyin.` });
+    }
     const rows = await dbQuery(
       `SELECT appid, name, header_image, short_description, genres, depot_count, dlc_count, updated_at
        FROM community_games ORDER BY updated_at DESC LIMIT 200`
@@ -56,8 +60,12 @@ export default async function handler(req, res) {
     return sendJson(res, 200, { ok: true, games: rows.results });
   }
 
-  const sigCheck = verifyLauncherSignature(req, body, `catalog:${action}`);
+  const sigCheck = await verifyLauncherSignature(req, body, `catalog:${action}`);
   if (!sigCheck.ok) {
+    const rlSigFail = await checkRateLimit(`sigfail_cat:${ip}`, 25, 120, 300);
+    if (!rlSigFail.allowed) {
+      return sendJson(res, 429, { error: "Çok fazla geçersiz imza isteği. Lütfen daha sonra tekrar deneyin." });
+    }
     await writeAuditLog({
       level: "security",
       eventType: "invalid_launcher_sig",
@@ -71,6 +79,10 @@ export default async function handler(req, res) {
   const hwid = sigCheck.hwid;
 
   if (action === "telemetry") {
+    const rlTel = await checkRateLimit(`tel:${ip}:${hwid}`, 20, 300, 600);
+    if (!rlTel.allowed) {
+      return sendJson(res, 429, { error: `Telemetri hız sınırı aşıldı. ${rlTel.retryAfter} sn bekleyin.` });
+    }
     const eventType = String(body.event_type || "client_telemetry").slice(0, 64);
     const detail = String(body.detail || "").slice(0, 400);
     const actor = String(body.username || "").slice(0, 64);

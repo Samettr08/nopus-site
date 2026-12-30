@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { dbBatch, dbFirst, dbQuery, dbRun, checkRateLimit, ensureExtendedSchema, writeAuditLog } from "../lib/db.js";
+import { dbBatch, dbFirst, dbQuery, dbRun, checkRateLimit, ensureExtendedSchema, getSiteConfig, writeAuditLog } from "../lib/db.js";
 import {
   clearWebUserCookieHeader,
   formatRemainingSeconds,
@@ -14,6 +14,8 @@ import {
   sanitizeUsername,
   sendJson,
   signJwt,
+  UNLIMITED_EXPIRES_AT,
+  UNLIMITED_THRESHOLD_SEC,
   USER_SESSION_SEC,
   verifyJwt,
   verifyLauncherSignature,
@@ -24,13 +26,15 @@ function buildUserPayload(user, now) {
   const expiresAt = Number(user.subscription_expires_at || 0);
   const isBanned = Number(user.is_banned || 0) === 1;
   const remaining = isBanned ? 0 : Math.max(0, expiresAt - now);
+  const isUnlimited = !isBanned && (expiresAt >= UNLIMITED_EXPIRES_AT || remaining >= UNLIMITED_THRESHOLD_SEC);
   return {
     id: Number(user.id),
     username: String(user.username),
     hwid: String(user.hwid),
     subscription_expires_at: expiresAt,
     remaining_seconds: remaining,
-    remaining_text: isBanned ? "Hesap Yasaklandı" : formatRemainingSeconds(remaining),
+    remaining_text: isBanned ? "Hesap Yasaklandı" : (isUnlimited ? "∞ Sınırsız" : formatRemainingSeconds(remaining)),
+    is_unlimited: isUnlimited,
     is_active: !isBanned && remaining > 0,
     is_banned: isBanned,
     ban_reason: String(user.ban_reason || ""),
@@ -101,8 +105,13 @@ async function redeemLicenseKeyForUser(user, rawCode, hwidForLog, ip, now) {
     }
   }
 
-  const baseTime = Math.max(now, Number(user.subscription_expires_at || 0));
-  const newExpires = baseTime + Number(keyRow.duration_seconds || 0);
+  const keyDuration = Number(keyRow.duration_seconds || 0);
+  const currentExp = Number(user.subscription_expires_at || 0);
+  const baseTime = Math.max(now, currentExp);
+  const newExpires =
+    keyDuration >= UNLIMITED_THRESHOLD_SEC || currentExp >= UNLIMITED_EXPIRES_AT
+      ? UNLIMITED_EXPIRES_AT
+      : baseTime + keyDuration;
 
   const batchRes = await dbBatch([
     {
@@ -176,8 +185,13 @@ export default async function handler(req, res) {
 
     if (action === "web-register") {
       if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
-      const rl = await checkRateLimit(`web_reg:${ip}`, 8, 600, 900);
+      const rl = await checkRateLimit(`web_reg:${ip}`, 3, 1800, 3600);
       if (!rl.allowed) return sendJson(res, 429, { error: `Çok fazla kayıt denemesi. ${rl.retryAfter} sn bekleyin.` });
+
+      const bannedIp = await dbFirst(`SELECT id FROM users WHERE last_ip = ? AND is_banned = 1 LIMIT 1`, [ip]);
+      if (bannedIp) {
+        return sendJson(res, 403, { error: "Bu ağ üzerinden yeni hesap kaydı güvenlik nedeniyle engellendi." });
+      }
 
       const username = sanitizeUsername(body.username);
       const password = String(body.password || "");
@@ -219,7 +233,7 @@ export default async function handler(req, res) {
 
     if (action === "web-login") {
       if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
-      const rl = await checkRateLimit(`web_login:${ip}`, 15, 300, 600);
+      const rl = await checkRateLimit(`web_login:${ip}`, 12, 300, 900);
       if (!rl.allowed) return sendJson(res, 429, { error: `Çok fazla giriş denemesi. ${rl.retryAfter} sn bekleyin.` });
 
       const username = sanitizeUsername(body.username);
@@ -229,6 +243,12 @@ export default async function handler(req, res) {
       const user = await dbFirst(`SELECT * FROM users WHERE username_lower = ?`, [username.toLowerCase()]);
       if (!user || !verifyPassword(password, user.password_hash)) {
         return sendJson(res, 401, { error: "Kullanıcı adı veya şifre hatalı" });
+      }
+      if (Number(user.is_banned || 0) === 1) {
+        res.setHeader("Set-Cookie", clearWebUserCookieHeader(req));
+        return sendJson(res, 403, {
+          error: `Hesabınız yasaklandı${user.ban_reason ? `: ${user.ban_reason}` : "."}`
+        });
       }
       await dbRun(`UPDATE users SET last_ip = ?, last_seen_at = ? WHERE id = ?`, [ip, now, user.id]);
       res.setHeader("Set-Cookie", issueWebUserCookieHeader(user, req));
@@ -247,21 +267,40 @@ export default async function handler(req, res) {
       res.setHeader("Set-Cookie", clearWebUserCookieHeader(req));
       return sendJson(res, 401, { error: "Kullanıcı hesabı bulunamadı", authenticated: false });
     }
+    if (Number(webUser.is_banned || 0) === 1) {
+      res.setHeader("Set-Cookie", clearWebUserCookieHeader(req));
+      return sendJson(res, 403, {
+        error: `Hesabınız yasaklandı${webUser.ban_reason ? `: ${webUser.ban_reason}` : "."}`,
+        banned: true,
+        authenticated: false
+      });
+    }
+
+    const siteCfg = await getSiteConfig().catch(() => ({
+      values: {
+        support_enabled: "false",
+        support_disabled_message:
+          "Destek talebi sistemi saldırı/spam nedeniyle geçici olarak kapalıdır. Acil durumlar için Discord sunucumuza ulaşabilirsiniz."
+      }
+    }));
+    const supportEnabled = String(siteCfg?.values?.support_enabled || "false") === "true";
+    const supportDisabledMessage =
+      String(siteCfg?.values?.support_disabled_message || "").trim() ||
+      "Destek talebi sistemi saldırı/spam nedeniyle geçici olarak kapalıdır. Acil durumlar için Discord sunucumuza ulaşabilirsiniz.";
 
     if (action === "web-me") {
       return sendJson(res, 200, {
         ok: true,
         authenticated: true,
         server_time: now,
+        support_enabled: supportEnabled,
+        support_disabled_message: supportDisabledMessage,
         user: buildWebUserPayload(webUser, now)
       });
     }
 
     if (action === "web-redeem") {
       if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
-      if (Number(webUser.is_banned || 0) === 1) {
-        return sendJson(res, 403, { error: "Yasaklı hesapta lisans anahtarı kullanılamaz" });
-      }
       const rlRedeem = await checkRateLimit(`web_redeem:${webUser.id}`, 10, 300, 600);
       if (!rlRedeem.allowed) return sendJson(res, 429, { error: `Çok fazla deneme. ${rlRedeem.retryAfter} sn bekleyin.` });
 
@@ -286,12 +325,23 @@ export default async function handler(req, res) {
          FROM support_tickets WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
         [webUser.id]
       );
-      return sendJson(res, 200, { ok: true, tickets: rows.results });
+      return sendJson(res, 200, {
+        ok: true,
+        support_enabled: supportEnabled,
+        support_disabled_message: supportDisabledMessage,
+        tickets: rows.results
+      });
     }
 
     // ticket-create
     if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
-    const rlTkt = await checkRateLimit(`ticket:${webUser.id}`, 6, 600, 900);
+    if (!supportEnabled) {
+      return sendJson(res, 403, {
+        error: supportDisabledMessage,
+        support_enabled: false
+      });
+    }
+    const rlTkt = await checkRateLimit(`ticket:${webUser.id}`, 4, 900, 1800);
     if (!rlTkt.allowed) return sendJson(res, 429, { error: `Çok fazla destek talebi. ${rlTkt.retryAfter} sn bekleyin.` });
 
     const subject = String(body.subject || "").trim().slice(0, 120);
@@ -335,8 +385,12 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: "Yalnızca POST desteklenir" });
   }
 
-  const sigCheck = verifyLauncherSignature(req, body, `auth:${action}`);
+  const sigCheck = await verifyLauncherSignature(req, body, `auth:${action}`);
   if (!sigCheck.ok) {
+    const rlSigFail = await checkRateLimit(`sigfail_auth:${ip}`, 25, 120, 300);
+    if (!rlSigFail.allowed) {
+      return sendJson(res, 429, { error: "Çok fazla geçersiz imza isteği. Lütfen daha sonra tekrar deneyin." });
+    }
     await writeAuditLog({
       level: "security",
       eventType: "invalid_launcher_sig",

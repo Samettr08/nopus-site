@@ -263,29 +263,41 @@
             </div>
 
             <div class="acct-card">
-              <h2 style="margin:0 0 6px;font-size:16.5px;font-weight:700;">Yeni Destek Talebi Oluştur</h2>
-              <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Sorununu veya talebini yaz, istersen JPG/PNG ekran görüntüsü ekle.</p>
-              <form id="ticketForm">
-                <div class="acct-field">
-                  <label for="tkSubject">Konu</label>
-                  <input id="tkSubject" class="acct-input" type="text" required minlength="3" maxlength="120" placeholder="Ör. Oyun ekleme / HWID / Ödeme" />
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <h2 style="margin:0;font-size:16.5px;font-weight:700;">Yeni Destek Talebi Oluştur</h2>
+                <span id="tkStatusBadge" class="ticket-badge st-open">Kontrol ediliyor</span>
+              </div>
+              <div id="ticketClosedBox" class="acct-alert err hidden" style="margin-top:10px;line-height:1.55;">
+                <div style="font-weight:700;margin-bottom:4px;">Destek Talepleri Geçici Olarak Kapalıdır</div>
+                <div id="ticketClosedMsg">Destek talebi sistemi saldırı/spam nedeniyle geçici olarak kapalıdır. Acil durumlar için Discord sunucumuza ulaşabilirsiniz.</div>
+                <div style="margin-top:10px;">
+                  <a class="rm-nav-btn" href="https://discord.gg/s6BvNHan7R" target="_blank" rel="noopener noreferrer" style="display:inline-flex;">Discord Sunucusuna Katıl ↗</a>
                 </div>
-                <div class="acct-field">
-                  <label for="tkMessage">Açıklama</label>
-                  <textarea id="tkMessage" class="acct-textarea" required minlength="5" maxlength="2000" placeholder="Yaşadığınız durumu detaylıca yazın..."></textarea>
-                </div>
-                <div class="acct-field">
-                  <label for="tkImageFile">Görsel Ekle (JPG veya PNG — İsteğe bağlı)</label>
-                  <input id="tkImageFile" class="acct-input" type="file" accept="image/png,image/jpeg" />
-                  <div id="tkImgPreviewWrap" class="hidden" style="margin-top:8px;display:flex;align-items:center;gap:10px;">
-                    <img id="tkImgPreview" style="width:96px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border-bright);" alt="Önizleme" />
-                    <button type="button" id="tkImgClearBtn" class="rm-nav-btn">Görseli Kaldır</button>
+              </div>
+              <div id="ticketFormWrap">
+                <p style="margin:0 0 14px;font-size:12.5px;color:var(--muted);">Sorununu veya talebini yaz, istersen JPG/PNG ekran görüntüsü ekle.</p>
+                <form id="ticketForm">
+                  <div class="acct-field">
+                    <label for="tkSubject">Konu</label>
+                    <input id="tkSubject" class="acct-input" type="text" required minlength="3" maxlength="120" placeholder="Ör. Oyun ekleme / HWID / Ödeme" />
                   </div>
-                </div>
-                <button type="submit" id="tkSubmitBtn" class="rm-btn rm-btn--primary" style="width:100%;">
-                  Destek Talebi Gönder
-                </button>
-              </form>
+                  <div class="acct-field">
+                    <label for="tkMessage">Açıklama</label>
+                    <textarea id="tkMessage" class="acct-textarea" required minlength="5" maxlength="2000" placeholder="Yaşadığınız durumu detaylıca yazın..."></textarea>
+                  </div>
+                  <div class="acct-field">
+                    <label for="tkImageFile">Görsel Ekle (JPG veya PNG — İsteğe bağlı)</label>
+                    <input id="tkImageFile" class="acct-input" type="file" accept="image/png,image/jpeg" />
+                    <div id="tkImgPreviewWrap" class="hidden" style="margin-top:8px;display:flex;align-items:center;gap:10px;">
+                      <img id="tkImgPreview" style="width:96px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border-bright);" alt="Önizleme" />
+                      <button type="button" id="tkImgClearBtn" class="rm-nav-btn">Görseli Kaldır</button>
+                    </div>
+                  </div>
+                  <button type="submit" id="tkSubmitBtn" class="rm-btn rm-btn--primary" style="width:100%;">
+                    Destek Talebi Gönder
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
 
@@ -412,13 +424,34 @@
         }).join("");
       }
 
+      function renderSupportState(enabled, disabledMsg) {
+        const isOpen = Boolean(enabled);
+        const badge = $("tkStatusBadge");
+        const closedBox = $("ticketClosedBox");
+        const closedMsg = $("ticketClosedMsg");
+        const formWrap = $("ticketFormWrap");
+        if (badge) {
+          badge.textContent = isOpen ? "Açık" : "Geçici Kapalı";
+          badge.className = `ticket-badge ${isOpen ? "st-answered" : "st-closed"}`;
+        }
+        if (closedMsg && disabledMsg) {
+          closedMsg.textContent = disabledMsg;
+        }
+        if (closedBox) closedBox.classList.toggle("hidden", isOpen);
+        if (formWrap) formWrap.classList.toggle("hidden", !isOpen);
+      }
+
       async function loadPortal() {
         const res = await api("/api/auth/web-me");
         $("authSection").classList.add("hidden");
         $("portalSection").classList.remove("hidden");
         $("webLogoutBtn").classList.remove("hidden");
         renderUser(res.user);
+        renderSupportState(res.support_enabled !== false, res.support_disabled_message);
         const t = await api("/api/auth/tickets");
+        if (typeof t.support_enabled === "boolean") {
+          renderSupportState(t.support_enabled, t.support_disabled_message);
+        }
         renderTickets(t.tickets || []);
       }
 
@@ -517,6 +550,9 @@
           const t = await api("/api/auth/tickets");
           renderTickets(t.tickets || []);
         } catch (err) {
+          if (err.status === 403) {
+            renderSupportState(false, err.message);
+          }
           showBox($("portalBanner"), err.message, false);
         } finally {
           $("tkSubmitBtn").disabled = false;
@@ -526,13 +562,20 @@
       $("refreshTicketsBtn").onclick = async () => {
         try {
           const t = await api("/api/auth/tickets");
+          if (typeof t.support_enabled === "boolean") {
+            renderSupportState(t.support_enabled, t.support_disabled_message);
+          }
           renderTickets(t.tickets || []);
         } catch (err) {
           showBox($("portalBanner"), err.message, false);
         }
       };
 
-      loadPortal().catch(() => {});
+      loadPortal().catch((err) => {
+        if (err && err.status === 403 && err.message) {
+          showBox($("authMsg"), err.message, false);
+        }
+      });
     })();
   </script>
 </body>
