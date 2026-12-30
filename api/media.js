@@ -50,18 +50,28 @@ export default async function handler(req, res) {
 
   const action = String(req.query?.action || "browse").trim().toLowerCase();
   const tmdbKey = String(process.env.TMDB_API_KEY || "").trim();
+  const tmdbToken = String(process.env.TMDB_READ_TOKEN || "").trim();
+  const tmdbConfigured = Boolean(tmdbKey || tmdbToken);
+
+  const fetchTmdbJson = async (pathAndQuery) => {
+    const sep = pathAndQuery.includes("?") ? "&" : "?";
+    const url = tmdbKey
+      ? `https://api.themoviedb.org/3${pathAndQuery}${sep}api_key=${encodeURIComponent(tmdbKey)}`
+      : `https://api.themoviedb.org/3${pathAndQuery}`;
+    const headers = tmdbToken && !tmdbKey ? { Authorization: `Bearer ${tmdbToken}` } : {};
+    const r = await fetch(url, { headers });
+    if (!r.ok) return null;
+    return r.json().catch(() => null);
+  };
 
   if (action === "season") {
     const tmdbId = String(req.query?.tmdb_id || "").replace(/\D+/g, "");
     const season = Math.max(1, Math.min(50, Number(req.query?.season || 1)));
-    if (!tmdbKey || !tmdbId) {
+    if (!tmdbConfigured || !tmdbId) {
       return sendJson(res, 200, { ok: true, episodes: [] });
     }
     try {
-      const r = await fetch(
-        `https://api.themoviedb.org/3/tv/${tmdbId}/season/${season}?api_key=${encodeURIComponent(tmdbKey)}&language=tr-TR`
-      );
-      const data = await r.json();
+      const data = await fetchTmdbJson(`/tv/${tmdbId}/season/${season}?language=tr-TR`);
       const episodes = Array.isArray(data?.episodes)
         ? data.episodes.map((ep) => ({
             episode_number: Number(ep.episode_number || 1),
@@ -108,16 +118,15 @@ export default async function handler(req, res) {
     // community_media table is optional until initialized
   }
 
-  if (tmdbKey) {
+  if (tmdbConfigured) {
     try {
       if (action === "search") {
         const q = String(req.query?.q || "").trim();
         if (q.length >= 2) {
-          const r = await fetch(
-            `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(tmdbKey)}&language=tr-TR&query=${encodeURIComponent(q)}&include_adult=false`
+          const json = await fetchTmdbJson(
+            `/search/multi?language=tr-TR&query=${encodeURIComponent(q)}&include_adult=false`
           );
-          const json = await r.json();
-          for (const raw of (json?.results || []).slice(0, 18)) {
+          for (const raw of (json?.results || []).slice(0, 20)) {
             if (raw.media_type === "movie" || raw.media_type === "tv") {
               const mapped = mapTmdbItem(raw);
               if (mapped.poster_url) items.push(mapped);
@@ -125,20 +134,26 @@ export default async function handler(req, res) {
           }
         }
       } else {
-        const [trendTv, trendMovies] = await Promise.all([
-          fetch(`https://api.themoviedb.org/3/trending/tv/week?api_key=${encodeURIComponent(tmdbKey)}&language=tr-TR`).then((x) => x.json()),
-          fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${encodeURIComponent(tmdbKey)}&language=tr-TR`).then((x) => x.json())
+        const [trendTv, trendMovies, popTv, popMovies] = await Promise.all([
+          fetchTmdbJson(`/trending/tv/week?language=tr-TR`),
+          fetchTmdbJson(`/trending/movie/week?language=tr-TR`),
+          fetchTmdbJson(`/tv/popular?language=tr-TR&page=1`),
+          fetchTmdbJson(`/movie/popular?language=tr-TR&page=1`)
         ]);
-        for (const [idx, raw] of (trendTv?.results || []).slice(0, 12).entries()) {
-          const mapped = mapTmdbItem(raw, "tv");
-          if (idx < 10) mapped.top10_rank = idx + 1;
-          if (mapped.poster_url) items.push(mapped);
-        }
-        for (const [idx, raw] of (trendMovies?.results || []).slice(0, 12).entries()) {
-          const mapped = mapTmdbItem(raw, "movie");
-          if (idx < 10) mapped.top10_rank = idx + 1;
-          if (mapped.poster_url) items.push(mapped);
-        }
+        const seenTmdb = new Set();
+        const pushTmdb = (list, kind, withRank) => {
+          for (const [idx, raw] of (list || []).entries()) {
+            const mapped = mapTmdbItem(raw, kind);
+            if (!mapped.poster_url || seenTmdb.has(mapped.id)) continue;
+            seenTmdb.add(mapped.id);
+            if (withRank && idx < 10) mapped.top10_rank = idx + 1;
+            items.push(mapped);
+          }
+        };
+        pushTmdb((trendTv?.results || []).slice(0, 14), "tv", true);
+        pushTmdb((trendMovies?.results || []).slice(0, 14), "movie", true);
+        pushTmdb((popTv?.results || []).slice(0, 12), "tv", false);
+        pushTmdb((popMovies?.results || []).slice(0, 12), "movie", false);
       }
     } catch {
       // Continue to keyless Cinemeta / AniList fallback below
@@ -195,7 +210,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=300");
   return sendJson(res, 200, {
     ok: true,
-    tmdb_configured: Boolean(tmdbKey),
+    tmdb_configured: tmdbConfigured,
     items
   });
 }

@@ -9,16 +9,22 @@
     { "source": "/api/catalog/:action", "destination": "/api/catalog?action=:action" },
     { "source": "/api/admin/:action", "destination": "/api/admin?action=:action" },
     { "source": "/api/getkey/:action", "destination": "/api/getkey?action=:action" },
-    { "source": "/api/logs/:action", "destination": "/api/logs?action=:action" }
+    { "source": "/api/logs/:action", "destination": "/api/logs?action=:action" },
+    { "source": "/api/music/:action", "destination": "/api/music?action=:action" }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/(|hesap|uygulama-tanitimi)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
       ]
     },
     {
