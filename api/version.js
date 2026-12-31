@@ -5,15 +5,15 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
   sendJson(res, 200, {
     product: "NopusLauncher",
-    version: "1.3.6",
-    min_version: "1.3.6",
+    version: "1.3.7",
+    min_version: "1.3.7",
     force_update: true,
     msi_url: "https://api.nopusdevelopment.com.tr/downloads/setupnopus.msi",
     fallback_msi_url: "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/setupnopus.msi",
-    sha256: "2e582c165cb390af22f4845a9f684ee9ce583be0d0847fdbdaaef4e59fffc228",
-    notes: "Nopus Steam Library v1.3.6: Gerçek Steam GB boyutu görüntüleme, tek satır tam dolu Kütüphane araç çubuğu, oyuna göre dinamik şeffaf arka plan, 136 akıllı dönen oyun paketi, İstek Listesi ile otomatik teslimat ve Sınırsız gökkuşağı çubuk düzeni.",
+    sha256: "36aa2fc8063a6472f4adfb5dc5973e7cf073c9b383894205d351f3bd172f24d1",
+    notes: "Nopus Steam Library v1.3.7: Tüm disklerdeki Steam common klasörlerini otomatik bulan akıllı Online Yama kurulumu, mevcut dosyaların üzerine güvenli yazma, kapak görseline göre dinamik renk paletli Kütüphaneye eklendi ve Online Yama kuruldu (Tamam) bildirim ekranları.",
     discord_url: "https://discord.gg/etX6YTJ8DY",
     website_url: "https://nopusdevelopment.com.tr",
-    released_at: "2026-12-31T10:37:00Z"
+    released_at: "2026-12-31T13:36:00Z"
   });
 }

@@ -123,7 +123,7 @@ async function fetchTurkishSubProxyUrl(imdbId, kind, season, episode) {
     const stremType = kind === "movie" ? "movie" : "series";
     const idSlug = kind === "movie" ? imdbId : `${imdbId}:${Number(season || 1)}:${Number(episode || 1)}`;
     const r = await fetch(`https://opensubtitles-v3.strem.io/subtitles/${stremType}/${idSlug}.json`, {
-      headers: { "User-Agent": "NopusLauncher/1.3.6" },
+      headers: { "User-Agent": "NopusLauncher/1.3.7" },
       signal: AbortSignal.timeout(2600)
     });
     if (!r.ok) return "";
@@ -141,7 +141,7 @@ async function resolveAnimeMalId(tmdbId) {
   if (!tmdbId) return "";
   try {
     const r = await fetch(`https://api.ani.zip/mappings?themoviedb_id=${encodeURIComponent(String(tmdbId))}`, {
-      headers: { "User-Agent": "NopusLauncher/1.3.6" },
+      headers: { "User-Agent": "NopusLauncher/1.3.7" },
       signal: AbortSignal.timeout(2200)
     });
     if (!r.ok) return "";
