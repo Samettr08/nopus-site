@@ -71,19 +71,84 @@ function mapTmdbItem(raw, kindOverride = "", extraBadge = "") {
   };
 }
 
-async function probeUrlReachable(url, timeoutMs = 2400) {
+async function probeUrlReachable(url, timeoutMs = 2500) {
   try {
     const r = await fetch(url, {
       method: "GET",
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Referer": "https://api.nopusdevelopment.com.tr/"
       },
       signal: AbortSignal.timeout(timeoutMs)
     });
-    return r.ok;
+    if (!r.ok) return false;
+    const xfo = String(r.headers.get("x-frame-options") || "").toLowerCase();
+    if (xfo.includes("deny") || xfo.includes("sameorigin")) return false;
+    const csp = String(r.headers.get("content-security-policy") || "").toLowerCase();
+    if (csp.includes("frame-ancestors 'none'") || csp.includes("frame-ancestors 'self'")) return false;
+    const cfMit = String(r.headers.get("cf-mitigated") || "").toLowerCase();
+    if (cfMit.includes("challenge")) return false;
+    return true;
   } catch {
     return false;
+  }
+}
+
+const ALLOWED_SUB_HOST_RE = /^([a-z0-9-]+\.)*(strem\.io|opensubtitles\.org|subdl\.com|yifysubtitles\.ch)$/i;
+
+function isAllowedSubUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || "").trim());
+    return u.protocol === "https:" && ALLOWED_SUB_HOST_RE.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function srtToWebVtt(rawText) {
+  const clean = String(rawText || "")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
+  if (/^WEBVTT/m.test(clean.slice(0, 32))) return clean;
+  const body = clean
+    .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")
+    .replace(/\{\\an\d+\}/g, "");
+  return `WEBVTT\n\n${body}`;
+}
+
+async function fetchTurkishSubProxyUrl(imdbId, kind, season, episode) {
+  if (!imdbId || !/^tt\d+$/i.test(imdbId)) return "";
+  try {
+    const stremType = kind === "movie" ? "movie" : "series";
+    const idSlug = kind === "movie" ? imdbId : `${imdbId}:${Number(season || 1)}:${Number(episode || 1)}`;
+    const r = await fetch(`https://opensubtitles-v3.strem.io/subtitles/${stremType}/${idSlug}.json`, {
+      headers: { "User-Agent": "NopusLauncher/1.3.4" },
+      signal: AbortSignal.timeout(2600)
+    });
+    if (!r.ok) return "";
+    const json = await r.json().catch(() => null);
+    const subs = Array.isArray(json?.subtitles) ? json.subtitles : [];
+    const tr = subs.find((s) => /^(tr|tur)$/i.test(String(s?.lang || "")));
+    if (!tr || !tr.url || !isAllowedSubUrl(tr.url)) return "";
+    return `https://api.nopusdevelopment.com.tr/api/media?action=sub&src=${encodeURIComponent(tr.url)}`;
+  } catch {
+    return "";
+  }
+}
+
+async function resolveAnimeMalId(tmdbId) {
+  if (!tmdbId) return "";
+  try {
+    const r = await fetch(`https://api.ani.zip/mappings?themoviedb_id=${encodeURIComponent(String(tmdbId))}`, {
+      headers: { "User-Agent": "NopusLauncher/1.3.4" },
+      signal: AbortSignal.timeout(2200)
+    });
+    if (!r.ok) return "";
+    const json = await r.json().catch(() => null);
+    return json?.mal_id ? String(json.mal_id) : "";
+  } catch {
+    return "";
   }
 }
 
@@ -109,6 +174,31 @@ export default async function handler(req, res) {
   const action = String(req.query?.action || "browse").trim().toLowerCase();
   const category = String(req.query?.category || "home").trim().toLowerCase();
   const page = Math.max(1, Math.min(20, Number(req.query?.page || 1)));
+
+  if (action === "sub") {
+    const src = String(req.query?.src || "").trim();
+    if (!isAllowedSubUrl(src)) {
+      return sendJson(res, 400, { ok: false, error: "Geçersiz altyazı kaynağı." });
+    }
+    try {
+      const upstream = await fetch(src, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+        },
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!upstream.ok) {
+        return sendJson(res, 502, { ok: false, error: "Altyazı alınamadı." });
+      }
+      const rawText = await upstream.text();
+      const vtt = srtToWebVtt(rawText);
+      res.setHeader("Content-Type", "text/vtt; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=3600");
+      return res.status(200).send(vtt);
+    } catch {
+      return sendJson(res, 504, { ok: false, error: "Altyazı zaman aşımı." });
+    }
+  }
 
   const tmdbKey = String(process.env.TMDB_API_KEY || "").trim();
   const tmdbToken = String(process.env.TMDB_READ_TOKEN || "").trim();
@@ -137,9 +227,10 @@ export default async function handler(req, res) {
 
   if (action === "play") {
     let tmdbId = String(req.query?.tmdb_id || "").replace(/\D+/g, "");
-    const imdbId = String(req.query?.imdb_id || "").trim();
+    let imdbId = String(req.query?.imdb_id || "").trim();
     const kind = String(req.query?.kind || "movie").toLowerCase();
     const isSeries = kind === "tv" || kind === "anime";
+    const isAnime = kind === "anime";
     const season = Math.max(1, Math.min(60, Number(req.query?.season || 1)));
     const episode = Math.max(1, Math.min(500, Number(req.query?.episode || 1)));
 
@@ -147,44 +238,157 @@ export default async function handler(req, res) {
       tmdbId = await resolveTmdbFromImdb(imdbId, kind);
     }
 
-    const candidates = [];
+    const pathType = isSeries ? "tv" : "movie";
+    if (!/^tt\d+$/i.test(imdbId) && tmdbConfigured && tmdbId) {
+      const ext = await fetchTmdbJson(`/${pathType}/${tmdbId}/external_ids`);
+      if (ext?.imdb_id && /^tt\d+$/i.test(String(ext.imdb_id))) {
+        imdbId = String(ext.imdb_id);
+      }
+    }
+
+    const [trSubProxyUrl, animeMalId, vidJson] = await Promise.all([
+      fetchTurkishSubProxyUrl(imdbId, kind, season, episode),
+      isAnime && tmdbId ? resolveAnimeMalId(tmdbId) : Promise.resolve(""),
+      tmdbConfigured && tmdbId
+        ? fetchTmdbJson(`/${pathType}/${tmdbId}/videos?language=en-US`)
+        : Promise.resolve(null)
+    ]);
+
+    const vidlinkSub = trSubProxyUrl
+      ? `&sub_file=${encodeURIComponent(trSubProxyUrl)}&sub_label=${encodeURIComponent("Türkçe")}`
+      : "";
+    const vidsrcmeSub = trSubProxyUrl
+      ? `&sub_url=${encodeURIComponent(trSubProxyUrl)}&sub_label=${encodeURIComponent("Türkçe")}&sub_lang=tr`
+      : "";
+
+    const rawCandidates = [];
+    if (isAnime && animeMalId) {
+      rawCandidates.push(
+        {
+          name: "Nopus HD+",
+          quality: "1080p",
+          language: trSubProxyUrl ? "Türkçe Altyazı" : "Anime Altyazılı",
+          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/sub?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true${vidlinkSub}`
+        },
+        {
+          name: "Nopus Anime Dub",
+          quality: "1080p",
+          language: "Dublaj",
+          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/dub?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true`
+        }
+      );
+    }
+
     if (tmdbId) {
       if (isSeries) {
-        candidates.push(
-          `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
-          `https://vidfast.pro/tv/${tmdbId}/${season}/${episode}?autoPlay=true&theme=1a9fff`,
-          `https://vidsrc.su/embed/tv/${tmdbId}/${season}/${episode}`,
-          `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`
+        rawCandidates.push(
+          {
+            name: "Nopus HD+",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
+            url: `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
+          },
+          {
+            name: "Nopus Global",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
+            url: `https://vidsrcme.ru/embed/tv?tmdb=${tmdbId}&season=${season}&episode=${episode}&ds_lang=tr,en${vidsrcmeSub}`
+          },
+          {
+            name: "Nopus Ultra",
+            quality: "1080p",
+            language: "Çoklu Altyazı",
+            url: `https://vidsrc.to/embed/tv/${tmdbId}/${season}/${episode}?ds_lang=tr`
+          },
+          {
+            name: "Nopus Alternatif",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.su/embed/tv/${tmdbId}/${season}/${episode}`
+          },
+          {
+            name: "Nopus Yedek",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`
+          }
         );
       } else {
-        candidates.push(
-          `https://vidlink.pro/movie/${tmdbId}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true`,
-          `https://vidfast.pro/movie/${tmdbId}?autoPlay=true&theme=1a9fff`,
-          `https://vidsrc.su/embed/movie/${tmdbId}`,
-          `https://vidsrc.pm/embed/movie/${tmdbId}`
+        rawCandidates.push(
+          {
+            name: "Nopus HD+",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
+            url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
+          },
+          {
+            name: "Nopus Global",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
+            url: `https://vidsrcme.ru/embed/movie?tmdb=${tmdbId}&ds_lang=tr,en${vidsrcmeSub}`
+          },
+          {
+            name: "Nopus Ultra",
+            quality: "1080p",
+            language: "Çoklu Altyazı",
+            url: `https://vidsrc.to/embed/movie/${tmdbId}?ds_lang=tr`
+          },
+          {
+            name: "Nopus Alternatif",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.su/embed/movie/${tmdbId}`
+          },
+          {
+            name: "Nopus Yedek",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.pm/embed/movie/${tmdbId}`
+          }
         );
       }
     } else if (/^tt\d+$/i.test(imdbId)) {
       if (isSeries) {
-        candidates.push(`https://vidsrc.su/embed/tv/${imdbId}/${season}/${episode}`);
+        rawCandidates.push(
+          {
+            name: "Nopus Global",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
+            url: `https://vidsrcme.ru/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}&ds_lang=tr,en${vidsrcmeSub}`
+          },
+          {
+            name: "Nopus Alternatif",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.su/embed/tv/${imdbId}/${season}/${episode}`
+          }
+        );
       } else {
-        candidates.push(`https://vidsrc.su/embed/movie/${imdbId}`);
+        rawCandidates.push(
+          {
+            name: "Nopus Global",
+            quality: "1080p",
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
+            url: `https://vidsrcme.ru/embed/movie?imdb=${imdbId}&ds_lang=tr,en${vidsrcmeSub}`
+          },
+          {
+            name: "Nopus Alternatif",
+            quality: "HD",
+            language: "Çoklu Dil",
+            url: `https://vidsrc.su/embed/movie/${imdbId}`
+          }
+        );
       }
     }
 
-    const checks = await Promise.all(candidates.map((u) => probeUrlReachable(u, 2300)));
-    const liveStreams = candidates.filter((_, idx) => checks[idx]);
-    const streams = liveStreams.length > 0 ? liveStreams : candidates;
+    const checks = await Promise.all(rawCandidates.map((c) => probeUrlReachable(c.url, 2500)));
+    const liveStreams = rawCandidates.filter((_, idx) => checks[idx]);
+    const streams = liveStreams.length > 0 ? liveStreams : rawCandidates;
 
-    let trailerKey = "";
-    if (tmdbConfigured && tmdbId) {
-      const pathType = isSeries ? "tv" : "movie";
-      const vidJson = await fetchTmdbJson(`/${pathType}/${tmdbId}/videos?language=en-US`);
-      const ytTrailer = (vidJson?.results || []).find(
-        (v) => v?.site === "YouTube" && (v?.type === "Trailer" || v?.type === "Teaser") && v?.key
-      );
-      if (ytTrailer?.key) trailerKey = String(ytTrailer.key);
-    }
+    const ytTrailer = (vidJson?.results || []).find(
+      (v) => v?.site === "YouTube" && (v?.type === "Trailer" || v?.type === "Teaser") && v?.key
+    );
+    const trailerKey = ytTrailer?.key ? String(ytTrailer.key) : "";
 
     return sendJson(
       res,
@@ -192,6 +396,9 @@ export default async function handler(req, res) {
       {
         ok: streams.length > 0,
         tmdb_id: tmdbId,
+        imdb_id: imdbId,
+        tr_sub_available: Boolean(trSubProxyUrl),
+        subtitle_url: trSubProxyUrl,
         streams,
         trailer_url: trailerKey
           ? `https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&rel=0`
@@ -203,7 +410,7 @@ export default async function handler(req, res) {
 
   if (action === "detail") {
     let tmdbId = String(req.query?.tmdb_id || "").replace(/\D+/g, "");
-    const imdbId = String(req.query?.imdb_id || "").trim();
+    let imdbId = String(req.query?.imdb_id || "").trim();
     const kind = String(req.query?.kind || "movie").toLowerCase();
     const isSeries = kind === "tv" || kind === "anime";
     if (!tmdbId && /^tt\d+$/i.test(imdbId)) {
@@ -214,12 +421,21 @@ export default async function handler(req, res) {
     }
     const pathType = isSeries ? "tv" : "movie";
     const [trData, enVideos] = await Promise.all([
-      fetchTmdbJson(`/${pathType}/${tmdbId}?language=tr-TR&append_to_response=credits,videos,similar`),
+      fetchTmdbJson(
+        `/${pathType}/${tmdbId}?language=tr-TR&append_to_response=credits,videos,similar,external_ids,watch/providers`
+      ),
       fetchTmdbJson(`/${pathType}/${tmdbId}/videos?language=en-US`)
     ]);
     if (!trData) {
       return sendJson(res, 200, { ok: true, tmdb_id: tmdbId, detail: null });
     }
+    if (!imdbId && trData?.external_ids?.imdb_id) {
+      imdbId = String(trData.external_ids.imdb_id);
+    }
+    const trSubUrl = await fetchTurkishSubProxyUrl(imdbId, kind, 1, 1);
+    const trProviders = Array.isArray(trData?.["watch/providers"]?.results?.TR?.flatrate)
+      ? trData["watch/providers"].results.TR.flatrate.map((p) => p?.provider_name).filter(Boolean).slice(0, 4)
+      : [];
     const ytAll = [...(trData?.videos?.results || []), ...(enVideos?.results || [])];
     const trailer = ytAll.find(
       (v) => v?.site === "YouTube" && (v?.type === "Trailer" || v?.type === "Teaser") && v?.key
@@ -241,6 +457,9 @@ export default async function handler(req, res) {
         tmdb_id: tmdbId,
         detail: {
           tmdb_id: tmdbId,
+          imdb_id: imdbId || undefined,
+          tr_sub_available: Boolean(trSubUrl),
+          watch_providers: trProviders,
           seasons_count: Number(trData.number_of_seasons || 0) || undefined,
           runtime_min:
             Number(trData.runtime || (Array.isArray(trData.episode_run_time) ? trData.episode_run_time[0] : 0)) ||
