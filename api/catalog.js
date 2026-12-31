@@ -141,11 +141,81 @@ export default async function handler(req, res) {
   if (action === "sync-grants") {
     if (req.method !== "POST") return sendJson(res, 405, { error: "POST gerekli" });
     const isActive = Number(user.is_banned || 0) === 0 && Number(user.subscription_expires_at || 0) > now;
+    const localIds = new Set(
+      (Array.isArray(body.local_appids) ? body.local_appids : [])
+        .map((x) => Number(x))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    );
+    const ackIds = new Set(
+      (Array.isArray(body.ack_delivered_appids) ? body.ack_delivered_appids : [])
+        .map((x) => Number(x))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    );
+
+    if (isActive && (localIds.size > 0 || ackIds.size > 0)) {
+      const confirmedIds = Array.from(new Set([...localIds, ...ackIds])).slice(0, 200);
+      for (const cid of confirmedIds) {
+        await dbRun(
+          `UPDATE wishlist_auto_deliveries
+           SET status = 'delivered', delivered_at = ?
+           WHERE user_id = ? AND appid = ? AND status = 'ready'`,
+          [now, user.id, cid]
+        ).catch(() => {});
+      }
+    }
+
     const rows = await dbQuery(
       `SELECT appid FROM user_game_grants WHERE user_id = ? AND hwid = ? ORDER BY granted_at DESC LIMIT 500`,
       [user.id, hwid]
     );
-    const authorizedAppids = rows.results.map((r) => String(r.appid));
+    const authorizedSet = new Set(rows.results.map((r) => String(r.appid)));
+
+    const autoDeliveredGames = [];
+    if (isActive) {
+      await dbRun(
+        `UPDATE wishlist_auto_deliveries
+         SET status = 'ready'
+         WHERE user_id = ? AND status = 'waiting'
+           AND appid IN (SELECT appid FROM community_games)`,
+        [user.id]
+      ).catch(() => {});
+
+      const readyRows = await dbQuery(
+        `SELECT g.appid, g.name, g.header_image, g.lua_content, g.depots_json, g.dlcs_json
+         FROM wishlist_auto_deliveries d
+         JOIN community_games g ON g.appid = d.appid
+         WHERE d.user_id = ? AND d.status = 'ready'
+         ORDER BY d.id ASC LIMIT 25`,
+        [user.id]
+      );
+      for (const g of readyRows.results || []) {
+        const aid = Number(g.appid);
+        if (!Number.isInteger(aid) || aid <= 0) continue;
+        authorizedSet.add(String(aid));
+        await dbRun(
+          `INSERT INTO user_game_grants (user_id, hwid, appid, game_name, granted_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(user_id, appid) DO UPDATE SET hwid = excluded.hwid, game_name = excluded.game_name, granted_at = excluded.granted_at`,
+          [user.id, hwid, aid, String(g.name || ""), now]
+        ).catch(() => {});
+        if (!localIds.has(aid) && !ackIds.has(aid)) {
+          let depots = [];
+          let dlcs = [];
+          try { depots = JSON.parse(g.depots_json || "[]"); } catch {}
+          try { dlcs = JSON.parse(g.dlcs_json || "[]"); } catch {}
+          autoDeliveredGames.push({
+            appid: aid,
+            name: String(g.name || `Steam App ${aid}`),
+            header_image: String(g.header_image || ""),
+            lua_content: String(g.lua_content || ""),
+            depots,
+            dlcs
+          });
+        }
+      }
+    }
+
+    const authorizedAppids = Array.from(authorizedSet);
     const removedUnauthorized = Array.isArray(body.unauthorized_removed)
       ? body.unauthorized_removed.slice(0, 30).map((x) => String(x))
       : [];
@@ -168,7 +238,8 @@ export default async function handler(req, res) {
       hwid,
       server_time: now,
       remaining_seconds: isActive ? Math.max(0, Number(user.subscription_expires_at || 0) - now) : 0,
-      authorized_appids: isActive ? authorizedAppids : []
+      authorized_appids: isActive ? authorizedAppids : [],
+      auto_delivered_games: isActive ? autoDeliveredGames : []
     });
   }
 
@@ -219,21 +290,37 @@ export default async function handler(req, res) {
     });
   }
 
-  // action === "request" (user requests missing game -> appears on /log)
+  // action === "request" (user adds missing game to wishlist -> auto-delivered when admin uploads .lua)
   if (req.method !== "POST") {
     return sendJson(res, 405, { error: "POST gerekli" });
   }
-  const rlReq = await checkRateLimit(`req_game:${user.id}`, 12, 300, 600);
-  if (!rlReq.allowed) {
-    return sendJson(res, 429, { error: `Çok fazla istek gönderildi. ${rlReq.retryAfter} sn bekleyin.` });
-  }
-
   const appid = Number(body.appid || 0);
   let gameName = String(body.game_name || "").trim().slice(0, 120);
   const note = String(body.note || "").trim().slice(0, 200);
 
   if (!Number.isInteger(appid) || appid <= 0) {
     return sendJson(res, 400, { error: "Geçerli bir Steam AppID belirtin" });
+  }
+
+  if (note === "__wishlist_remove__") {
+    await dbRun(
+      `DELETE FROM wishlist_auto_deliveries WHERE user_id = ? AND appid = ?`,
+      [user.id, appid]
+    );
+    await dbRun(
+      `DELETE FROM game_requests WHERE appid = ? AND status = 'pending' AND (hwid = ? OR requested_by = ?)`,
+      [appid, hwid, user.username]
+    );
+    return sendJson(res, 200, {
+      ok: true,
+      removed: true,
+      message: `${gameName || `App #${appid}`} istek listenizden çıkarıldı.`
+    });
+  }
+
+  const rlReq = await checkRateLimit(`req_game:${user.id}`, 12, 300, 600);
+  if (!rlReq.allowed) {
+    return sendJson(res, 429, { error: `Çok fazla istek gönderildi. ${rlReq.retryAfter} sn bekleyin.` });
   }
 
   const alreadyInDb = await dbFirst(`SELECT appid, name FROM community_games WHERE appid = ?`, [appid]);
@@ -251,36 +338,45 @@ export default async function handler(req, res) {
   }
   if (!gameName) gameName = `Steam App ${appid}`;
 
+  await dbRun(
+    `INSERT INTO wishlist_auto_deliveries (user_id, appid, game_name, status, created_at, delivered_at)
+     VALUES (?, ?, ?, 'waiting', ?, 0)
+     ON CONFLICT(user_id, appid) DO UPDATE SET
+       game_name = excluded.game_name,
+       status = CASE WHEN wishlist_auto_deliveries.delivered_at > 0 THEN 'delivered' ELSE 'waiting' END`,
+    [user.id, appid, gameName, now]
+  );
+
   const dupPending = await dbFirst(
-    `SELECT id FROM game_requests WHERE appid = ? AND hwid = ? AND status = 'pending'`,
-    [appid, hwid]
+    `SELECT id FROM game_requests WHERE appid = ? AND (hwid = ? OR requested_by = ?) AND status = 'pending'`,
+    [appid, hwid, user.username]
   );
   if (dupPending) {
     return sendJson(res, 200, {
       ok: true,
       already_requested: true,
-      message: `${gameName} (${appid}) için zaten bekleyen bir isteğiniz bulunuyor.`
+      message: `${gameName} zaten istek listenizde. Eklendiğinde kütüphanenize otomatik aktarılacak!`
     });
   }
 
   await dbRun(
     `INSERT INTO game_requests (appid, game_name, requested_by, hwid, source_ip, status, note, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
-    [appid, gameName, user.username, hwid, ip, note, now, now]
+    [appid, gameName, user.username, hwid, ip, note || "İstek listesi (otomatik teslimat bekliyor)", now, now]
   );
 
   await writeAuditLog({
     level: "info",
-    eventType: "game_request",
+    eventType: "game_wishlist",
     actor: user.username,
     target: `${gameName} (${appid})`,
     ip,
     hwid,
-    detail: note || "Kullanıcı eksik oyun isteği gönderdi"
+    detail: note || "Kullanıcı istek listesine ekledi (otomatik teslimat aktif)"
   });
 
   return sendJson(res, 201, {
     ok: true,
-    message: `${gameName} (${appid}) topluluk istek listesine gönderildi! Yönetici eklediğinde kullanılabilir olacak.`
+    message: `${gameName} istek listenize eklendi! Sisteme eklendiğinde kütüphanenize otomatik aktarılacak.`
   });
 }

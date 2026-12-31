@@ -1,4 +1,4 @@
-import { dbFirst, dbQuery, dbRun, writeAuditLog } from "../lib/db.js";
+import { dbFirst, dbQuery, dbRun, ensureExtendedSchema, writeAuditLog } from "../lib/db.js";
 import { fetchSteamAppDetails, parseLuaContent } from "../lib/luaParser.js";
 import { getClientIp, nowSec, readJsonBody, requireAdminSession, sendJson } from "../lib/security.js";
 
@@ -67,6 +67,7 @@ export default async function handler(req, res) {
     const finalLua = parsed.cleanLua || String(body.raw_lua || "");
     const depotsJson = JSON.stringify(parsed.depots);
     const dlcsJson = JSON.stringify(parsed.dlcs);
+    const existedBefore = await dbFirst(`SELECT appid FROM community_games WHERE appid = ?`, [appid]);
 
     await dbRun(
       `INSERT INTO community_games
@@ -101,12 +102,80 @@ export default async function handler(req, res) {
       ]
     );
 
-    // Fulfill any pending /log requests for this AppID
+    // Auto-grant & queue library auto-delivery for every user who wishlisted this AppID
+    await ensureExtendedSchema();
+    const pendingReqs = await dbQuery(
+      `SELECT requested_by, hwid FROM game_requests WHERE appid = ? AND status = 'pending'`,
+      [appid]
+    );
+    const waitingWishes = await dbQuery(
+      `SELECT d.user_id, u.hwid
+       FROM wishlist_auto_deliveries d
+       JOIN users u ON u.id = d.user_id
+       WHERE d.appid = ? AND d.status IN ('waiting', 'ready')`,
+      [appid]
+    );
+
+    const targetUsers = new Map();
+    for (const w of waitingWishes.results || []) {
+      const uid = Number(w.user_id || 0);
+      if (uid > 0) targetUsers.set(uid, String(w.hwid || ""));
+    }
+    for (const r of pendingReqs.results || []) {
+      const reqUser = await dbFirst(
+        `SELECT id, hwid FROM users WHERE username = ? OR (length(?) > 4 AND hwid = ?) LIMIT 1`,
+        [String(r.requested_by || ""), String(r.hwid || ""), String(r.hwid || "")]
+      );
+      if (reqUser && Number(reqUser.id || 0) > 0) {
+        targetUsers.set(Number(reqUser.id), String(reqUser.hwid || r.hwid || ""));
+      }
+    }
+
+    for (const [uid, uhwid] of targetUsers.entries()) {
+      await dbRun(
+        `INSERT INTO user_game_grants (user_id, hwid, appid, game_name, granted_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, appid) DO UPDATE SET hwid = excluded.hwid, game_name = excluded.game_name, granted_at = excluded.granted_at`,
+        [uid, uhwid, appid, name, now]
+      ).catch(() => {});
+      await dbRun(
+        `INSERT INTO wishlist_auto_deliveries (user_id, appid, game_name, status, created_at, delivered_at)
+         VALUES (?, ?, ?, 'ready', ?, 0)
+         ON CONFLICT(user_id, appid) DO UPDATE SET
+           game_name = excluded.game_name,
+           status = 'ready',
+           delivered_at = 0`,
+        [uid, appid, name, now]
+      ).catch(() => {});
+    }
+
+    // Fulfill any pending /log wishlist items for this AppID
     await dbRun(
-      `UPDATE game_requests SET status = 'fulfilled', note = 'GetKey üzerinden eklendi', updated_at = ?
+      `UPDATE game_requests SET status = 'fulfilled', note = 'GetKey üzerinden eklendi (otomatik teslimat kuyruğunda)', updated_at = ?
        WHERE appid = ? AND status = 'pending'`,
       [now, appid]
     );
+
+    let discordNotified = false;
+    const webhookUrl = String(process.env.DISCORD_GAMES_WEBHOOK_URL || "").trim();
+    if (webhookUrl && (!existedBefore || body.announce_discord === true)) {
+      try {
+        const payload = {
+          username: "Nopus Steam Library",
+          avatar_url: "https://api.nopusdevelopment.com.tr/assets/nopus-logo-v12.png",
+          content: `## **${name} -- ${appid}**`,
+          embeds: headerImage ? [{ image: { url: headerImage } }] : []
+        };
+        const whRes = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        discordNotified = whRes.ok;
+      } catch {
+        discordNotified = false;
+      }
+    }
 
     await writeAuditLog({
       level: "admin",
@@ -114,16 +183,18 @@ export default async function handler(req, res) {
       actor: session.username,
       target: `${name} (${appid})`,
       ip,
-      detail: `${parsed.depots.length} depot key, ${parsed.dlcs.length} DLC kaydedildi`
+      detail: `${parsed.depots.length} depot key, ${parsed.dlcs.length} DLC kaydedildi (${targetUsers.size} istek listesine otomatik teslimat)`
     });
 
     return sendJson(res, 200, {
       ok: true,
-      message: `${name} (${appid}) veritabanına kaydedildi! (${parsed.depots.length} depot, ${parsed.dlcs.length} DLC)`,
+      message: `${name} (${appid}) veritabanına kaydedildi! (${parsed.depots.length} depot, ${parsed.dlcs.length} DLC${targetUsers.size > 0 ? ` · ${targetUsers.size} kullanıcıya otomatik teslim edilecek` : ""}${discordNotified ? " · Discord duyurusu paylaşıldı" : ""})`,
       appid,
       name,
       depot_count: parsed.depots.length,
-      dlc_count: parsed.dlcs.length
+      dlc_count: parsed.dlcs.length,
+      auto_queued_users: targetUsers.size,
+      discord_notified: discordNotified
     });
   }
 
