@@ -2,8 +2,8 @@ import { sendJson } from "../lib/security.js";
 
 const LTE_EXE_URL = "https://api.nopusdevelopment.com.tr/downloads/nopuslte.exe";
 const LTE_FALLBACK_URL = "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/nopuslte.exe";
-const LTE_SHA256 = "cd392307e34b60d2fc164f8b2a8fb0a4233c51471c29c02ee87626ab96f5bf61";
-const LTE_SIZE_BYTES = 3338240;
+const LTE_SHA256 = "af9429d40405115b942d581901d9f823cbea9acea4ecbd18f7d4828bf13b1d64";
+const LTE_SIZE_BYTES = 3376128;
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -20,10 +20,10 @@ export default async function handler(req, res) {
       fallback_exe_url: LTE_FALLBACK_URL,
       sha256: LTE_SHA256,
       size_bytes: LTE_SIZE_BYTES,
-      notes: "NopusLte v1.3.9: Steam Mağaza çubuğunda İstek Listesi yanına logosu ile entegre buton, localhost/IPv6 CEF bağlantı iyileştirmesi ve sağ tık tanı günlüğü.",
+      notes: "NopusLte v1.3.9: HTTP keep-alive okuyucu düzeltmesi, port 8080 çakışma yedeği (-devtools-port) ve Windows CEF süreç/port/günlük tanısı eklendi.",
       discord_url: "https://discord.gg/etX6YTJ8DY",
       website_url: "https://nopusdevelopment.com.tr",
-      released_at: "2027-01-01T18:08:00Z"
+      released_at: "2027-01-01T18:24:00Z"
     });
   }
 
