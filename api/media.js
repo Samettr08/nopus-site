@@ -1,5 +1,5 @@
 import { dbQuery, ensureExtendedSchema, checkRateLimit } from "../lib/db.js";
-import { getClientIp, sendJson } from "../lib/security.js";
+import { getClientIp, readJsonBody, sendJson } from "../lib/security.js";
 
 const TMDB_GENRE_TR = {
   28: "Aksiyon",
@@ -154,24 +154,67 @@ async function resolveAnimeMalId(tmdbId) {
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     res.status(204).end();
     return;
   }
+
+  const action = String(req.query?.action || "browse").trim().toLowerCase();
+  const ip = getClientIp(req);
+
+  if (action === "temp-video-upload") {
+    if (req.method !== "POST") {
+      return sendJson(res, 405, { error: "Yalnızca POST desteklenir" });
+    }
+    const uploadRl = await checkRateLimit(`temp_video_upload:${ip}`, 15, 600, 600).catch(() => ({
+      allowed: true,
+    }));
+    if (!uploadRl.allowed) {
+      return sendJson(res, 429, { error: "Çok fazla yükleme denemesi, lütfen biraz bekleyin." });
+    }
+    try {
+      const { handleUpload } = await import("@vercel/blob/client");
+      const body = await readJsonBody(req);
+      const jsonResponse = await handleUpload({
+        body,
+        request: req,
+        onBeforeGenerateToken: async (pathname) => {
+          const path = String(pathname || "");
+          if (!/^temp-videos\/[a-zA-Z0-9._-]+\.(mp4|mov|webm|mkv)$/i.test(path)) {
+            throw new Error("Yalnızca .mp4, .mov, .webm veya .mkv dosyaları yüklenebilir.");
+          }
+          return {
+            allowedContentTypes: [
+              "video/mp4",
+              "video/quicktime",
+              "video/webm",
+              "video/x-matroska",
+              "application/octet-stream",
+            ],
+            maximumSizeInBytes: 600 * 1024 * 1024,
+            addRandomSuffix: true,
+            ttlDays: 1,
+          };
+        },
+      });
+      return sendJson(res, 200, jsonResponse);
+    } catch (err) {
+      return sendJson(res, 400, { error: err?.message || "Video yükleme başlatılamadı." });
+    }
+  }
+
   if (req.method !== "GET") {
     return sendJson(res, 405, { error: "Yalnızca GET desteklenir" });
   }
 
-  const ip = getClientIp(req);
   const rl = await checkRateLimit(`media_api:${ip}`, 140, 60, 120).catch(() => ({ allowed: true }));
   if (!rl.allowed) {
     return sendJson(res, 429, { error: "Çok fazla istek, lütfen biraz bekleyin." });
   }
 
-  const action = String(req.query?.action || "browse").trim().toLowerCase();
   const category = String(req.query?.category || "home").trim().toLowerCase();
   const page = Math.max(1, Math.min(20, Number(req.query?.page || 1)));
 
