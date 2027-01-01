@@ -102,12 +102,8 @@ export default async function handler(req, res) {
       ]
     );
 
-    // Auto-grant & queue library auto-delivery for every user who wishlisted this AppID
+    // Auto-grant & queue library auto-delivery ONLY for users who explicitly wishlisted this AppID
     await ensureExtendedSchema();
-    const pendingReqs = await dbQuery(
-      `SELECT requested_by, hwid FROM game_requests WHERE appid = ? AND status = 'pending'`,
-      [appid]
-    );
     const waitingWishes = await dbQuery(
       `SELECT d.user_id, u.hwid
        FROM wishlist_auto_deliveries d
@@ -120,15 +116,6 @@ export default async function handler(req, res) {
     for (const w of waitingWishes.results || []) {
       const uid = Number(w.user_id || 0);
       if (uid > 0) targetUsers.set(uid, String(w.hwid || ""));
-    }
-    for (const r of pendingReqs.results || []) {
-      const reqUser = await dbFirst(
-        `SELECT id, hwid FROM users WHERE username = ? OR (length(?) > 4 AND hwid = ?) LIMIT 1`,
-        [String(r.requested_by || ""), String(r.hwid || ""), String(r.hwid || "")]
-      );
-      if (reqUser && Number(reqUser.id || 0) > 0) {
-        targetUsers.set(Number(reqUser.id), String(reqUser.hwid || r.hwid || ""));
-      }
     }
 
     for (const [uid, uhwid] of targetUsers.entries()) {
@@ -149,9 +136,9 @@ export default async function handler(req, res) {
       ).catch(() => {});
     }
 
-    // Fulfill any pending /log wishlist items for this AppID
+    // Fulfill any pending /log items for this AppID without creating false wishlist deliveries
     await dbRun(
-      `UPDATE game_requests SET status = 'fulfilled', note = 'GetKey üzerinden eklendi (otomatik teslimat kuyruğunda)', updated_at = ?
+      `UPDATE game_requests SET status = 'fulfilled', note = 'GetKey üzerinden sisteme eklendi', updated_at = ?
        WHERE appid = ? AND status = 'pending'`,
       [now, appid]
     );

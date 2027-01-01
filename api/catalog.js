@@ -176,7 +176,10 @@ export default async function handler(req, res) {
         `UPDATE wishlist_auto_deliveries
          SET status = 'ready'
          WHERE user_id = ? AND status = 'waiting'
-           AND appid IN (SELECT appid FROM community_games)`,
+           AND appid IN (
+             SELECT appid FROM community_games
+             WHERE length(trim(lua_content)) > 0 OR (length(trim(depots_json)) > 2)
+           )`,
         [user.id]
       ).catch(() => {});
 
@@ -191,6 +194,13 @@ export default async function handler(req, res) {
       for (const g of readyRows.results || []) {
         const aid = Number(g.appid);
         if (!Number.isInteger(aid) || aid <= 0) continue;
+        let depots = [];
+        let dlcs = [];
+        try { depots = JSON.parse(g.depots_json || "[]"); } catch {}
+        try { dlcs = JSON.parse(g.dlcs_json || "[]"); } catch {}
+        const hasPayload = String(g.lua_content || "").trim().length > 0 || (Array.isArray(depots) && depots.length > 0);
+        if (!hasPayload) continue;
+
         authorizedSet.add(String(aid));
         await dbRun(
           `INSERT INTO user_game_grants (user_id, hwid, appid, game_name, granted_at)
@@ -198,11 +208,14 @@ export default async function handler(req, res) {
            ON CONFLICT(user_id, appid) DO UPDATE SET hwid = excluded.hwid, game_name = excluded.game_name, granted_at = excluded.granted_at`,
           [user.id, hwid, aid, String(g.name || ""), now]
         ).catch(() => {});
-        if (!localIds.has(aid) && !ackIds.has(aid)) {
-          let depots = [];
-          let dlcs = [];
-          try { depots = JSON.parse(g.depots_json || "[]"); } catch {}
-          try { dlcs = JSON.parse(g.dlcs_json || "[]"); } catch {}
+        if (localIds.has(aid) || ackIds.has(aid)) {
+          await dbRun(
+            `UPDATE wishlist_auto_deliveries
+             SET status = 'delivered', delivered_at = ?
+             WHERE user_id = ? AND appid = ? AND status = 'ready'`,
+            [now, user.id, aid]
+          ).catch(() => {});
+        } else {
           autoDeliveredGames.push({
             appid: aid,
             name: String(g.name || `Steam App ${aid}`),
