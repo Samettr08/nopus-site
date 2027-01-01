@@ -2,8 +2,8 @@ import { sendJson } from "../lib/security.js";
 
 const LTE_EXE_URL = "https://api.nopusdevelopment.com.tr/downloads/nopuslte.exe";
 const LTE_FALLBACK_URL = "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/nopuslte.exe";
-const LTE_SHA256 = "c1b658538c2a46025d0a362b7b5245df5aca525cdaa51319da7d8c9a11887a6f";
-const LTE_SIZE_BYTES = 3309568;
+const LTE_SHA256 = "520a40a724161d9292aaa357a067514e5b7f8e4accbd7ced8df8c62526ca8074";
+const LTE_SIZE_BYTES = 3304448;
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
       notes: "NopusLte v1.3.9: Steam arayüzünün içine gömülen ultra hafif taşınabilir sürüm (~3.2 MB).",
       discord_url: "https://discord.gg/etX6YTJ8DY",
       website_url: "https://nopusdevelopment.com.tr",
-      released_at: "2027-01-01T17:40:00Z"
+      released_at: "2027-01-01T17:50:00Z"
     });
   }
 
