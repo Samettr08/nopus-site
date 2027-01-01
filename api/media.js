@@ -169,7 +169,7 @@ export default async function handler(req, res) {
     if (req.method !== "POST") {
       return sendJson(res, 405, { error: "Yalnızca POST desteklenir" });
     }
-    const uploadRl = await checkRateLimit(`temp_video_upload:${ip}`, 15, 600, 600).catch(() => ({
+    const uploadRl = await checkRateLimit(`temp_video_upload:${ip}`, 30, 600, 600).catch(() => ({
       allowed: true,
     }));
     if (!uploadRl.allowed) {
@@ -196,7 +196,6 @@ export default async function handler(req, res) {
             ],
             maximumSizeInBytes: 600 * 1024 * 1024,
             addRandomSuffix: true,
-            ttlDays: 1,
           };
         },
       });

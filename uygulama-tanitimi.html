@@ -113,7 +113,7 @@
       width: 0%;
       height: 100%;
       background: linear-gradient(90deg, #38bdf8, #3b82f6);
-      transition: width 0.15s linear;
+      transition: width 0.2s ease;
     }
     .status-row {
       display: flex;
@@ -139,7 +139,7 @@
       flex-wrap: wrap;
     }
     .share-label {
-      min-width: 150px;
+      min-width: 155px;
       font-size: 12px;
       font-weight: 600;
       color: #93c5fd;
@@ -230,10 +230,11 @@
   </main>
 
   <script type="module">
-    import { upload } from '/assets/blob-client.mjs?v=temp1';
+    import { createMultipartUploader } from '/assets/blob-client.mjs?v=temp2';
 
-    const DEFAULT_VIDEO = '/downloads/NopusSteamLibrary_Tanitim.mp4?v=1362';
     const STORAGE_KEY = 'nopus_temp_video_share_v1';
+    const CHUNK_SIZE = 6 * 1024 * 1024; // 6 MB (S3 min 5 MB, küçük parçalarla daha dengeli hız)
+    const CONCURRENCY = 4; // Aşırı paralel bağlantı kuyruğu olmadan yüksek throughput
 
     const fileInput = document.getElementById('fileInput');
     const uploadBtn = document.getElementById('uploadBtn');
@@ -306,6 +307,45 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
+    async function fetchClientToken(pathname, signal) {
+      const resp = await fetch('/api/media/temp-video-upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'blob.generate-client-token',
+          payload: {
+            pathname,
+            clientPayload: null,
+            multipart: true,
+          },
+        }),
+        signal,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data?.clientToken) {
+        throw new Error(data?.error || `Sunucu token vermedi (HTTP ${resp.status})`);
+      }
+      return data.clientToken;
+    }
+
+    async function uploadChunkWithRetry(uploader, partNumber, blobSlice, signal, onRetryMsg) {
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        try {
+          return await uploader.uploadPart(partNumber, blobSlice);
+        } catch (err) {
+          if (err?.name === 'AbortError' || signal.aborted) throw err;
+          lastErr = err;
+          if (attempt < 5) {
+            onRetryMsg(partNumber, attempt);
+            await new Promise((r) => setTimeout(r, 1000 * attempt));
+          }
+        }
+      }
+      throw lastErr || new Error(`Parça ${partNumber} yüklenemedi`);
+    }
+
     uploadBtn.addEventListener('click', () => {
       fileInput.value = '';
       fileInput.click();
@@ -341,31 +381,82 @@
       }
 
       abortCtrl = new AbortController();
+      const signal = abortCtrl.signal;
       uploadBtn.disabled = true;
       cancelBtn.style.display = 'inline-flex';
       statusPanel.classList.add('visible');
       progressSection.style.display = 'flex';
-      progressBar.style.width = '0%';
+      progressBar.style.width = '1%';
       percentText.textContent = '0%';
-      statusText.textContent = `Yükleniyor: ${file.name} (${formatMb(file.size)}) — lütfen sekmeyi kapatmayın...`;
+      statusText.textContent = `Oturum hazırlanıyor: ${file.name} (${formatMb(file.size)})...`;
 
       try {
         const cleanName = (file.name || 'video.mp4').replace(/[^a-zA-Z0-9._-]+/g, '_');
         const pathname = `temp-videos/${Date.now()}-${cleanName}`;
-        const blob = await upload(pathname, file, {
+        const token = await fetchClientToken(pathname, signal);
+        const contentType = file.type || 'video/mp4';
+
+        statusText.textContent = 'Parçalı yükleme başlatılıyor...';
+        const uploader = await createMultipartUploader(pathname, {
           access: 'public',
-          handleUploadUrl: '/api/media/temp-video-upload',
-          multipart: true,
-          contentType: file.type || 'video/mp4',
-          abortSignal: abortCtrl.signal,
-          onUploadProgress: ({ loaded, total, percentage }) => {
-            const pct = Math.min(100, Math.max(0, Number(percentage || 0)));
-            progressBar.style.width = `${pct.toFixed(1)}%`;
-            percentText.textContent = `${pct.toFixed(1)}%`;
-            const tot = total || file.size;
-            statusText.textContent = `Yükleniyor: ${formatMb(loaded)} / ${formatMb(tot)}`;
-          },
+          token,
+          contentType,
+          abortSignal: signal,
         });
+
+        const totalParts = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+        const partsResult = new Array(totalParts);
+        let nextIndex = 0;
+        let completedPartsCount = 0;
+        let confirmedBytes = 0;
+        const startedAt = Date.now();
+
+        const updateProgressUi = (retryNote = '') => {
+          const pct = Math.min(98, (confirmedBytes / Math.max(1, file.size)) * 98);
+          const elapsedSec = Math.max(0.5, (Date.now() - startedAt) / 1000);
+          const speedMb = confirmedBytes / (1024 * 1024) / elapsedSec;
+          progressBar.style.width = `${pct.toFixed(1)}%`;
+          percentText.textContent = `${pct.toFixed(1)}%`;
+          statusText.textContent =
+            `Onaylanan: ${completedPartsCount}/${totalParts} parça • ` +
+            `${formatMb(confirmedBytes)} / ${formatMb(file.size)} • ` +
+            `${speedMb.toFixed(1)} MB/sn` +
+            (retryNote ? ` (${retryNote})` : '');
+        };
+
+        updateProgressUi();
+
+        const worker = async () => {
+          while (!signal.aborted) {
+            const idx = nextIndex++;
+            if (idx >= totalParts) return;
+            const partNumber = idx + 1;
+            const start = idx * CHUNK_SIZE;
+            const end = Math.min(file.size, start + CHUNK_SIZE);
+            const slice = file.slice(start, end, 'application/octet-stream');
+            const part = await uploadChunkWithRetry(
+              uploader,
+              partNumber,
+              slice,
+              signal,
+              (pn, attempt) => updateProgressUi(`Parça ${pn} tekrar deneniyor (${attempt}/4)`)
+            );
+            partsResult[idx] = { partNumber: part.partNumber, etag: part.etag };
+            completedPartsCount++;
+            confirmedBytes += slice.size;
+            updateProgressUi();
+          }
+        };
+
+        const workers = Array.from({ length: Math.min(CONCURRENCY, totalParts) }, () => worker());
+        await Promise.all(workers);
+
+        progressBar.style.width = '99%';
+        percentText.textContent = '99%';
+        statusText.textContent = 'Tüm parçalar yüklendi — sunucuda video birleştiriliyor, lütfen bekleyin...';
+
+        const sortedParts = partsResult.filter(Boolean).sort((a, b) => a.partNumber - b.partNumber);
+        const blob = await uploader.complete(sortedParts);
 
         progressBar.style.width = '100%';
         percentText.textContent = '100%';
