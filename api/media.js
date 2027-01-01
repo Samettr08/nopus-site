@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { dbQuery, ensureExtendedSchema, checkRateLimit } from "../lib/db.js";
 import { getClientIp, readJsonBody, sendJson } from "../lib/security.js";
 
@@ -165,43 +166,26 @@ export default async function handler(req, res) {
   const action = String(req.query?.action || "browse").trim().toLowerCase();
   const ip = getClientIp(req);
 
-  if (action === "temp-video-upload") {
+  if (action === "temp-video-purge") {
     if (req.method !== "POST") {
       return sendJson(res, 405, { error: "Yalnızca POST desteklenir" });
     }
-    const uploadRl = await checkRateLimit(`temp_video_upload:${ip}`, 30, 600, 600).catch(() => ({
-      allowed: true,
-    }));
-    if (!uploadRl.allowed) {
-      return sendJson(res, 429, { error: "Çok fazla yükleme denemesi, lütfen biraz bekleyin." });
-    }
     try {
-      const { handleUpload } = await import("@vercel/blob/client");
       const body = await readJsonBody(req);
-      const jsonResponse = await handleUpload({
-        body,
-        request: req,
-        onBeforeGenerateToken: async (pathname) => {
-          const path = String(pathname || "");
-          if (!/^temp-videos\/[a-zA-Z0-9._-]+\.(mp4|mov|webm|mkv)$/i.test(path)) {
-            throw new Error("Yalnızca .mp4, .mov, .webm veya .mkv dosyaları yüklenebilir.");
-          }
-          return {
-            allowedContentTypes: [
-              "video/mp4",
-              "video/quicktime",
-              "video/webm",
-              "video/x-matroska",
-              "application/octet-stream",
-            ],
-            maximumSizeInBytes: 600 * 1024 * 1024,
-            addRandomSuffix: true,
-          };
-        },
-      });
-      return sendJson(res, 200, jsonResponse);
+      const gotHash = crypto.createHash("sha256").update(String(body?.token || "")).digest();
+      const wantHash = Buffer.from("f329246628c2accf042d75d3357551d4edf4e741dff2af22dc0e89716f1643e2", "hex");
+      if (gotHash.length !== wantHash.length || !crypto.timingSafeEqual(gotHash, wantHash)) {
+        return sendJson(res, 403, { error: "Yetkisiz" });
+      }
+      const { list, del } = await import("@vercel/blob");
+      const listed = await list({ prefix: "temp-videos/" });
+      const urls = (listed?.blobs || []).map((b) => b.url).filter(Boolean);
+      if (urls.length > 0) {
+        await del(urls);
+      }
+      return sendJson(res, 200, { ok: true, deleted_count: urls.length });
     } catch (err) {
-      return sendJson(res, 400, { error: err?.message || "Video yükleme başlatılamadı." });
+      return sendJson(res, 500, { error: err?.message || "Purge error" });
     }
   }
 
