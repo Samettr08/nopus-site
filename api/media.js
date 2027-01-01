@@ -1,6 +1,5 @@
-import crypto from "crypto";
 import { dbQuery, ensureExtendedSchema, checkRateLimit } from "../lib/db.js";
-import { getClientIp, readJsonBody, sendJson } from "../lib/security.js";
+import { getClientIp, sendJson } from "../lib/security.js";
 
 const TMDB_GENRE_TR = {
   28: "Aksiyon",
@@ -155,49 +154,24 @@ async function resolveAnimeMalId(tmdbId) {
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
     res.status(204).end();
     return;
   }
-
-  const action = String(req.query?.action || "browse").trim().toLowerCase();
-  const ip = getClientIp(req);
-
-  if (action === "temp-video-purge") {
-    if (req.method !== "POST") {
-      return sendJson(res, 405, { error: "Yalnızca POST desteklenir" });
-    }
-    try {
-      const body = await readJsonBody(req);
-      const gotHash = crypto.createHash("sha256").update(String(body?.token || "")).digest();
-      const wantHash = Buffer.from("f329246628c2accf042d75d3357551d4edf4e741dff2af22dc0e89716f1643e2", "hex");
-      if (gotHash.length !== wantHash.length || !crypto.timingSafeEqual(gotHash, wantHash)) {
-        return sendJson(res, 403, { error: "Yetkisiz" });
-      }
-      const { list, del } = await import("@vercel/blob");
-      const listed = await list({ prefix: "temp-videos/" });
-      const urls = (listed?.blobs || []).map((b) => b.url).filter(Boolean);
-      if (urls.length > 0) {
-        await del(urls);
-      }
-      return sendJson(res, 200, { ok: true, deleted_count: urls.length });
-    } catch (err) {
-      return sendJson(res, 500, { error: err?.message || "Purge error" });
-    }
-  }
-
   if (req.method !== "GET") {
     return sendJson(res, 405, { error: "Yalnızca GET desteklenir" });
   }
 
+  const ip = getClientIp(req);
   const rl = await checkRateLimit(`media_api:${ip}`, 140, 60, 120).catch(() => ({ allowed: true }));
   if (!rl.allowed) {
     return sendJson(res, 429, { error: "Çok fazla istek, lütfen biraz bekleyin." });
   }
 
+  const action = String(req.query?.action || "browse").trim().toLowerCase();
   const category = String(req.query?.category || "home").trim().toLowerCase();
   const page = Math.max(1, Math.min(20, Number(req.query?.page || 1)));
 

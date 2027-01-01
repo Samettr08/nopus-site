@@ -6,8 +6,5 @@
   "description": "Nopus Development web portal, API gateway, admin panel, and release hub",
   "engines": {
     "node": ">=20.0.0"
-  },
-  "dependencies": {
-    "@vercel/blob": "^3.0.1"
   }
 }
