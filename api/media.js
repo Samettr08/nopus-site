@@ -71,7 +71,7 @@ function mapTmdbItem(raw, kindOverride = "", extraBadge = "") {
   };
 }
 
-async function probeUrlReachable(url, timeoutMs = 2500) {
+async function probeUrlReachable(url, timeoutMs = 2800) {
   try {
     const r = await fetch(url, {
       method: "GET",
@@ -88,6 +88,27 @@ async function probeUrlReachable(url, timeoutMs = 2500) {
     if (csp.includes("frame-ancestors 'none'") || csp.includes("frame-ancestors 'self'")) return false;
     const cfMit = String(r.headers.get("cf-mitigated") || "").toLowerCase();
     if (cfMit.includes("challenge")) return false;
+    const ct = String(r.headers.get("content-type") || "").toLowerCase();
+    if (ct.includes("text/html")) {
+      const snippet = (await r.text().catch(() => "")).slice(0, 10000).toLowerCase();
+      if (
+        !snippet.trim() ||
+        snippet.includes("this domain is for sale") ||
+        snippet.includes("domain is for sale") ||
+        snippet.includes("buy this domain") ||
+        snippet.includes("no available servers") ||
+        snippet.includes("we couldn't find this content") ||
+        snippet.includes("attention required! | cloudflare") ||
+        snippet.includes("sorry, you have been blocked") ||
+        snippet.includes("error code 520") ||
+        snippet.includes("cf-error-details") ||
+        snippet.includes("<title>404") ||
+        snippet.includes("page could not be found") ||
+        snippet.includes("403 forbidden")
+      ) {
+        return false;
+      }
+    }
     return true;
   } catch {
     return false;
@@ -217,12 +238,29 @@ export default async function handler(req, res) {
   };
 
   const resolveTmdbFromImdb = async (imdbId, preferredKind) => {
-    if (!tmdbConfigured || !/^tt\d+$/i.test(imdbId)) return "";
-    const found = await fetchTmdbJson(`/find/${imdbId}?external_source=imdb_id`);
-    if (preferredKind === "movie") {
-      return String(found?.movie_results?.[0]?.id || found?.tv_results?.[0]?.id || "");
+    if (!/^tt\d+$/i.test(imdbId)) return "";
+    if (tmdbConfigured) {
+      const found = await fetchTmdbJson(`/find/${imdbId}?external_source=imdb_id`);
+      const tmdbHit =
+        preferredKind === "movie"
+          ? String(found?.movie_results?.[0]?.id || found?.tv_results?.[0]?.id || "")
+          : String(found?.tv_results?.[0]?.id || found?.movie_results?.[0]?.id || "");
+      if (tmdbHit) return tmdbHit;
     }
-    return String(found?.tv_results?.[0]?.id || found?.movie_results?.[0]?.id || "");
+    const order = preferredKind === "movie" ? ["movie", "series"] : ["series", "movie"];
+    for (const ctype of order) {
+      try {
+        const cr = await fetch(`https://v3-cinemeta.strem.io/meta/${ctype}/${imdbId}.json`, {
+          headers: { "User-Agent": "NopusLauncher/1.3.9" },
+          signal: AbortSignal.timeout(2500)
+        });
+        if (!cr.ok) continue;
+        const cjson = await cr.json().catch(() => null);
+        const mid = String(cjson?.meta?.moviedb_id || "").replace(/\D+/g, "");
+        if (mid) return mid;
+      } catch {}
+    }
+    return "";
   };
 
   if (action === "play") {
@@ -257,9 +295,6 @@ export default async function handler(req, res) {
     const vidlinkSub = trSubProxyUrl
       ? `&sub_file=${encodeURIComponent(trSubProxyUrl)}&sub_label=${encodeURIComponent("Türkçe")}`
       : "";
-    const vidsrcmeSub = trSubProxyUrl
-      ? `&sub_url=${encodeURIComponent(trSubProxyUrl)}&sub_label=${encodeURIComponent("Türkçe")}&sub_lang=tr`
-      : "";
 
     const rawCandidates = [];
     if (isAnime && animeMalId) {
@@ -268,13 +303,13 @@ export default async function handler(req, res) {
           name: "Nopus HD+",
           quality: "1080p",
           language: trSubProxyUrl ? "Türkçe Altyazı" : "Anime Altyazılı",
-          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/sub?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true${vidlinkSub}`
+          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/sub?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true${vidlinkSub}`
         },
         {
           name: "Nopus Anime Dub",
           quality: "1080p",
           language: "Dublaj",
-          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/dub?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true`
+          url: `https://vidlink.pro/anime/${animeMalId}/${episode}/dub?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true`
         }
       );
     }
@@ -283,67 +318,79 @@ export default async function handler(req, res) {
       if (isSeries) {
         rawCandidates.push(
           {
-            name: "Nopus HD+",
+            name: "Nopus Sinema 1",
             quality: "1080p",
             language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
-            url: `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
+            url: `https://vidlink.pro/tv/${tmdbId}/${season}/${episode}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
           },
           {
-            name: "Nopus Global",
+            name: "Nopus Sinema 2",
+            quality: "1080p HLS",
+            language: "Çoklu Sunucu",
+            url: `https://vidnest.org/tv/${tmdbId}/${season}/${episode}`
+          },
+          {
+            name: "Nopus Sinema 3",
             quality: "1080p",
-            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
-            url: `https://vidsrcme.ru/embed/tv?tmdb=${tmdbId}&season=${season}&episode=${episode}&ds_lang=tr,en${vidsrcmeSub}`
+            language: "Hızlı Oynatıcı",
+            url: `https://vidfast.vc/tv/${tmdbId}/${season}/${episode}?autoPlay=true&theme=e50914`
           },
           {
-            name: "Nopus Ultra",
+            name: "Nopus Sinema 4",
             quality: "1080p",
-            language: "Çoklu Altyazı",
-            url: `https://vidsrc.to/embed/tv/${tmdbId}/${season}/${episode}?ds_lang=tr`
+            language: "Çoklu Dil",
+            url: `https://vidrock.net/tv/${tmdbId}/${season}/${episode}?autoplay=true`
           },
           {
-            name: "Nopus Alternatif",
-            quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.su/embed/tv/${tmdbId}/${season}/${episode}`
+            name: "Nopus Sinema 5",
+            quality: "1080p",
+            language: "Alternatif",
+            url: `https://mapple.uk/watch/tv/${tmdbId}-${season}-${episode}?autoPlay=true`
           },
           {
-            name: "Nopus Yedek",
+            name: "Nopus Sinema 6",
             quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.pm/embed/tv/${tmdbId}/${season}/${episode}`
+            language: "Yedek",
+            url: `https://player.vidzee.wtf/embed/tv/${tmdbId}/${season}/${episode}`
           }
         );
       } else {
         rawCandidates.push(
           {
-            name: "Nopus HD+",
+            name: "Nopus Sinema 1",
             quality: "1080p",
             language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
-            url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=1a9fff&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
+            url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
           },
           {
-            name: "Nopus Global",
+            name: "Nopus Sinema 2",
+            quality: "1080p HLS",
+            language: "Çoklu Sunucu",
+            url: `https://vidnest.org/movie/${tmdbId}`
+          },
+          {
+            name: "Nopus Sinema 3",
             quality: "1080p",
-            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
-            url: `https://vidsrcme.ru/embed/movie?tmdb=${tmdbId}&ds_lang=tr,en${vidsrcmeSub}`
+            language: "Hızlı Oynatıcı",
+            url: `https://vidfast.vc/movie/${tmdbId}?autoPlay=true&theme=e50914`
           },
           {
-            name: "Nopus Ultra",
+            name: "Nopus Sinema 4",
             quality: "1080p",
-            language: "Çoklu Altyazı",
-            url: `https://vidsrc.to/embed/movie/${tmdbId}?ds_lang=tr`
+            language: "Çoklu Dil",
+            url: `https://vidrock.net/movie/${tmdbId}?autoplay=true`
           },
           {
-            name: "Nopus Alternatif",
-            quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.su/embed/movie/${tmdbId}`
+            name: "Nopus Sinema 5",
+            quality: "1080p",
+            language: "Alternatif",
+            url: `https://mapple.uk/watch/movie/${tmdbId}?autoPlay=true`
           },
           {
-            name: "Nopus Yedek",
+            name: "Nopus Sinema 6",
             quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.pm/embed/movie/${tmdbId}`
+            language: "Yedek",
+            url: `https://player.vidzee.wtf/embed/movie/${tmdbId}`
           }
         );
       }
@@ -351,37 +398,73 @@ export default async function handler(req, res) {
       if (isSeries) {
         rawCandidates.push(
           {
-            name: "Nopus Global",
+            name: "Nopus Sinema 1",
             quality: "1080p",
-            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
-            url: `https://vidsrcme.ru/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}&ds_lang=tr,en${vidsrcmeSub}`
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
+            url: `https://vidlink.pro/tv/${imdbId}/${season}/${episode}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
           },
           {
-            name: "Nopus Alternatif",
+            name: "Nopus Sinema 2",
+            quality: "1080p HLS",
+            language: "Çoklu Sunucu",
+            url: `https://vidnest.org/tv/${imdbId}/${season}/${episode}`
+          },
+          {
+            name: "Nopus Sinema 3",
+            quality: "1080p",
+            language: "Hızlı Oynatıcı",
+            url: `https://vidfast.vc/tv/${imdbId}/${season}/${episode}?autoPlay=true&theme=e50914`
+          },
+          {
+            name: "Nopus Sinema 4",
+            quality: "1080p",
+            language: "Alternatif",
+            url: `https://vidrock.net/tv/${imdbId}/${season}/${episode}?autoplay=true`
+          },
+          {
+            name: "Nopus Sinema 5",
             quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.su/embed/tv/${imdbId}/${season}/${episode}`
+            language: "Yedek",
+            url: `https://player.vidzee.wtf/embed/tv/${imdbId}/${season}/${episode}`
           }
         );
       } else {
         rawCandidates.push(
           {
-            name: "Nopus Global",
+            name: "Nopus Sinema 1",
             quality: "1080p",
-            language: trSubProxyUrl ? "Türkçe Altyazı" : "TR Tercihli",
-            url: `https://vidsrcme.ru/embed/movie?imdb=${imdbId}&ds_lang=tr,en${vidsrcmeSub}`
+            language: trSubProxyUrl ? "Türkçe Altyazı" : "HD Otomatik",
+            url: `https://vidlink.pro/movie/${imdbId}?primaryColor=e50914&secondaryColor=ffffff&iconColor=ffffff&autoplay=true&title=true${vidlinkSub}`
           },
           {
-            name: "Nopus Alternatif",
+            name: "Nopus Sinema 2",
+            quality: "1080p HLS",
+            language: "Çoklu Sunucu",
+            url: `https://vidnest.org/movie/${imdbId}`
+          },
+          {
+            name: "Nopus Sinema 3",
+            quality: "1080p",
+            language: "Hızlı Oynatıcı",
+            url: `https://vidfast.vc/movie/${imdbId}?autoPlay=true&theme=e50914`
+          },
+          {
+            name: "Nopus Sinema 4",
+            quality: "1080p",
+            language: "Alternatif",
+            url: `https://vidrock.net/movie/${imdbId}?autoplay=true`
+          },
+          {
+            name: "Nopus Sinema 5",
             quality: "HD",
-            language: "Çoklu Dil",
-            url: `https://vidsrc.su/embed/movie/${imdbId}`
+            language: "Yedek",
+            url: `https://player.vidzee.wtf/embed/movie/${imdbId}`
           }
         );
       }
     }
 
-    const checks = await Promise.all(rawCandidates.map((c) => probeUrlReachable(c.url, 2500)));
+    const checks = await Promise.all(rawCandidates.map((c) => probeUrlReachable(c.url, 2600)));
     const liveStreams = rawCandidates.filter((_, idx) => checks[idx]);
     const streams = liveStreams.length > 0 ? liveStreams : rawCandidates;
 
@@ -478,41 +561,70 @@ export default async function handler(req, res) {
 
   if (action === "season") {
     const tmdbId = String(req.query?.tmdb_id || "").replace(/\D+/g, "");
+    const imdbId = String(req.query?.imdb_id || "").trim();
     const season = Math.max(1, Math.min(50, Number(req.query?.season || 1)));
-    if (!tmdbConfigured || !tmdbId) {
-      return sendJson(res, 200, { ok: true, episodes: [] });
-    }
     try {
-      const [trData, enData] = await Promise.all([
-        fetchTmdbJson(`/tv/${tmdbId}/season/${season}?language=tr-TR`),
-        fetchTmdbJson(`/tv/${tmdbId}/season/${season}?language=en-US`)
-      ]);
-      const srcEps =
-        Array.isArray(trData?.episodes) && trData.episodes.length > 0
-          ? trData.episodes
-          : Array.isArray(enData?.episodes)
-            ? enData.episodes
-            : [];
-      const enMap = new Map((enData?.episodes || []).map((ep) => [ep.episode_number, ep]));
-      const episodes = srcEps.map((ep) => {
-        const fb = enMap.get(ep.episode_number);
-        const rawName = String(ep.name || fb?.name || `${ep.episode_number}. Bölüm`);
-        const rawOverview = String(ep.overview || fb?.overview || "");
-        return {
-          episode_number: Number(ep.episode_number || 1),
-          name: rawName,
-          overview: rawOverview,
-          still_url: ep.still_path ? `https://image.tmdb.org/t/p/w500${ep.still_path}` : "",
-          air_date: String(ep.air_date || ""),
-          runtime: Number(ep.runtime || fb?.runtime || 0) || undefined
-        };
-      });
-      return sendJson(
-        res,
-        200,
-        { ok: true, episodes },
-        { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600" }
-      );
+      if (tmdbConfigured && tmdbId) {
+        const [trData, enData] = await Promise.all([
+          fetchTmdbJson(`/tv/${tmdbId}/season/${season}?language=tr-TR`),
+          fetchTmdbJson(`/tv/${tmdbId}/season/${season}?language=en-US`)
+        ]);
+        const srcEps =
+          Array.isArray(trData?.episodes) && trData.episodes.length > 0
+            ? trData.episodes
+            : Array.isArray(enData?.episodes)
+              ? enData.episodes
+              : [];
+        const enMap = new Map((enData?.episodes || []).map((ep) => [ep.episode_number, ep]));
+        const episodes = srcEps.map((ep) => {
+          const fb = enMap.get(ep.episode_number);
+          const rawName = String(ep.name || fb?.name || `${ep.episode_number}. Bölüm`);
+          const rawOverview = String(ep.overview || fb?.overview || "");
+          return {
+            episode_number: Number(ep.episode_number || 1),
+            name: rawName,
+            overview: rawOverview,
+            still_url: ep.still_path ? `https://image.tmdb.org/t/p/w500${ep.still_path}` : "",
+            air_date: String(ep.air_date || ""),
+            runtime: Number(ep.runtime || fb?.runtime || 0) || undefined
+          };
+        });
+        if (episodes.length > 0) {
+          return sendJson(
+            res,
+            200,
+            { ok: true, episodes },
+            { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600" }
+          );
+        }
+      }
+      if (/^tt\d+$/i.test(imdbId)) {
+        const cr = await fetch(`https://v3-cinemeta.strem.io/meta/series/${imdbId}.json`, {
+          headers: { "User-Agent": "NopusLauncher/1.3.9" },
+          signal: AbortSignal.timeout(2500)
+        });
+        if (cr.ok) {
+          const cjson = await cr.json().catch(() => null);
+          const vids = Array.isArray(cjson?.meta?.videos) ? cjson.meta.videos : [];
+          const episodes = vids
+            .filter((v) => Number(v.season || 0) === season)
+            .sort((a, b) => Number(a.episode || a.number || 0) - Number(b.episode || b.number || 0))
+            .map((v) => ({
+              episode_number: Number(v.episode || v.number || 1),
+              name: String(v.name || v.title || `${v.episode || v.number || 1}. Bölüm`),
+              overview: String(v.overview || ""),
+              still_url: String(v.thumbnail || ""),
+              air_date: String(v.released || "").slice(0, 10)
+            }));
+          return sendJson(
+            res,
+            200,
+            { ok: true, episodes },
+            { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=600" }
+          );
+        }
+      }
+      return sendJson(res, 200, { ok: true, episodes: [] });
     } catch {
       return sendJson(res, 200, { ok: true, episodes: [] });
     }
@@ -654,29 +766,51 @@ export default async function handler(req, res) {
       ]);
 
       const seenKeys = new Set(items.map((x) => `${x.kind}_${String(x.title || "").toLowerCase()}`));
+      const matchesCat = (m, kind) => {
+        const genres = Array.isArray(m.genres) ? m.genres.map((g) => String(g).toLowerCase()) : [];
+        if (category === "movie") return kind === "movie";
+        if (category === "tv") return kind === "tv";
+        if (category === "anime") return genres.some((g) => g.includes("anim"));
+        if (category === "action") return genres.some((g) => g.includes("action") || g.includes("adventure"));
+        if (category === "scifi") return genres.some((g) => g.includes("sci-fi") || g.includes("fantasy"));
+        if (category === "horror") return genres.some((g) => g.includes("horror") || g.includes("thriller"));
+        return true;
+      };
       const pushMeta = (m, kind, rank) => {
         if (!m?.name || !m?.poster) return;
-        const key = `${kind}_${String(m.name).toLowerCase()}`;
+        const resolvedKind = category === "anime" ? "anime" : kind;
+        const key = `${resolvedKind}_${String(m.name).toLowerCase()}`;
         if (seenKeys.has(key)) return;
         seenKeys.add(key);
         items.push({
-          id: `cinemeta_${kind}_${m.imdb_id || m.id || items.length}`,
+          id: `cinemeta_${resolvedKind}_${m.imdb_id || m.id || items.length}`,
           imdb_id: String(m.imdb_id || m.id || ""),
-          kind,
+          kind: resolvedKind,
           title: String(m.name || ""),
           overview: String(m.description || "").trim(),
           poster_url: String(m.poster || ""),
           backdrop_url: String(m.background || m.poster || ""),
           year: String(m.releaseInfo || "").slice(0, 4),
           rating: m.imdbRating ? Number(m.imdbRating) : undefined,
-          genres: Array.isArray(m.genres) && m.genres.length > 0 ? m.genres.slice(0, 3) : [kind === "movie" ? "Film" : "Dizi"],
+          genres: Array.isArray(m.genres) && m.genres.length > 0 ? m.genres.slice(0, 3) : [resolvedKind === "movie" ? "Film" : "Dizi"],
           top10_rank: rank && rank <= 10 ? rank : undefined,
           maturity: "16+"
         });
       };
 
-      for (const [idx, m] of (cmSeries?.metas || []).slice(0, 24).entries()) pushMeta(m, "tv", idx + 1);
-      for (const [idx, m] of (cmMovies?.metas || []).slice(0, 24).entries()) pushMeta(m, "movie", idx + 1);
+      const seriesMetas = (cmSeries?.metas || []).filter((m) => matchesCat(m, "tv"));
+      const movieMetas = (cmMovies?.metas || []).filter((m) => matchesCat(m, "movie"));
+      if (category === "movie") {
+        for (const [idx, m] of movieMetas.slice(0, 36).entries()) pushMeta(m, "movie", idx + 1);
+      } else if (category === "tv" || category === "anime") {
+        for (const [idx, m] of seriesMetas.slice(0, 30).entries()) pushMeta(m, "tv", idx + 1);
+        if (category === "anime") {
+          for (const [idx, m] of movieMetas.slice(0, 12).entries()) pushMeta(m, "movie", idx + 1);
+        }
+      } else {
+        for (const [idx, m] of seriesMetas.slice(0, 24).entries()) pushMeta(m, "tv", idx + 1);
+        for (const [idx, m] of movieMetas.slice(0, 24).entries()) pushMeta(m, "movie", idx + 1);
+      }
     } catch {
       // ignore
     }
