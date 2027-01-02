@@ -29,21 +29,21 @@ export default async function handler(req, res) {
 
   sendJson(res, 200, {
     product: "NopusLauncher",
-    version: "1.3.9",
-    min_version: "1.3.9",
+    version: "1.3.10",
+    min_version: "1.3.10",
     force_update: true,
     msi_url: "https://api.nopusdevelopment.com.tr/downloads/setupnopus.msi",
     fallback_msi_url: "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/setupnopus.msi",
-    sha256: "c1cdebede0ad3936d0c69fa0d860d7bf712b58226ae15aa1e5876dfc50272d3b",
+    sha256: "7a038a52bdedb1e48a27baf2c89c338746cea2173a6f86ccf8d507d737f4bb49",
     lte_version: "1.2.1",
     lte_url: LTE_EXE_URL,
     lte_fallback_url: LTE_FALLBACK_URL,
     lte_sha256: LTE_SHA256,
     lte_size_bytes: LTE_SIZE_BYTES,
-    notes: "Nopus Steam Library v1.3.9: Üyelik süre göstergesi geri getirildi, Online Yama uyumluluk ve kurulu .exe denetimi düzeltildi (kurulu değilse gizlenir, tıklandığında direkt onay penceresi açılır), Kütüphane iki satırlı yeni hızlı işlem çubuğu ile yenilendi, hatalı Yükle Tetikle ve Geçersiz İçerik Yapılandırması sorunları çözüldü (manifest önbellekleme eklendi), veritabanında olmayan oyunlarda çökme yerine İstek Listesi onay penceresi sağlandı, Oynayan Arkadaşlar filtresi düzeltildi, Steam Başarımları ve Saat Hilesi SteamWorks süreci onarıldı.",
+    notes: "Nopus Steam Library v1.3.10: Uygulama ve sistem tepsisindeki beyaz ikon sorunu giderildi, Film ve Dizi kaynak motoru yenilendi, Film/Dizi ve Müzik pencere sürükleme desteği eklendi, Steamworks Başarım ve Saat Hilesi entegrasyonu onarıldı, Kütüphane ve Profil arayüzündeki disk/kurulum karmaşası kaldırıldı, Profil menüsü kalan üyelik süresi ve Süreyi Uzat / Davet Et Kazan butonlarıyla yenilendi ve Lisans Anahtarı merkezi zenginleştirildi.",
     discord_url: "https://discord.gg/etX6YTJ8DY",
     website_url: "https://nopusdevelopment.com.tr",
-    released_at: "2027-01-01T17:13:00Z"
+    released_at: "2027-01-02T16:20:00Z"
   });
 }
 
