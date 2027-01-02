@@ -2,8 +2,8 @@ import { sendJson } from "../lib/security.js";
 
 const LTE_EXE_URL = "https://api.nopusdevelopment.com.tr/downloads/nopuslte.exe";
 const LTE_FALLBACK_URL = "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/nopuslte.exe";
-const LTE_SHA256 = "af9429d40405115b942d581901d9f823cbea9acea4ecbd18f7d4828bf13b1d64";
-const LTE_SIZE_BYTES = 3376128;
+const LTE_SHA256 = "f49319048819aba0caa9b32144bded9b15feca8f29aa1d72f7d64e37d9280400";
+const LTE_SIZE_BYTES = 3573760;
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -13,17 +13,17 @@ export default async function handler(req, res) {
   if (edition === "lte") {
     return sendJson(res, 200, {
       product: "NopusLte",
-      version: "1.3.9",
-      min_version: "1.3.9",
+      version: "1.2.0",
+      min_version: "1.2.0",
       force_update: false,
       exe_url: LTE_EXE_URL,
       fallback_exe_url: LTE_FALLBACK_URL,
       sha256: LTE_SHA256,
       size_bytes: LTE_SIZE_BYTES,
-      notes: "NopusLte v1.3.9: HTTP keep-alive okuyucu düzeltmesi, port 8080 çakışma yedeği (-devtools-port) ve Windows CEF süreç/port/günlük tanısı eklendi.",
+      notes: "NopusLte v1.2: Kare başlangıç ve canlı üyelik doğrulama ekranı, sıfır teknik uyarı ile tam otomatik Steam hazırlama, Steam Mağaza'da Sepete Ekle yanında Nopus Library ile Ekle butonu, Steam Profil entegrasyonu ve resimli detaylı Koleksiyon Paketleri arayüzü.",
       discord_url: "https://discord.gg/etX6YTJ8DY",
       website_url: "https://nopusdevelopment.com.tr",
-      released_at: "2027-01-01T18:24:00Z"
+      released_at: "2027-01-02T07:53:00Z"
     });
   }
 
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     msi_url: "https://api.nopusdevelopment.com.tr/downloads/setupnopus.msi",
     fallback_msi_url: "https://raw.githubusercontent.com/Samettr08/nopus-site/main/downloads/setupnopus.msi",
     sha256: "c1cdebede0ad3936d0c69fa0d860d7bf712b58226ae15aa1e5876dfc50272d3b",
-    lte_version: "1.3.9",
+    lte_version: "1.2.0",
     lte_url: LTE_EXE_URL,
     lte_fallback_url: LTE_FALLBACK_URL,
     lte_sha256: LTE_SHA256,

@@ -4,6 +4,7 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/version.json", "destination": "/api/version" },
+    { "source": "/lte_version.json", "destination": "/api/lte-version" },
     { "source": "/vram", "destination": "/api/vram" },
     { "source": "/api/auth/:action", "destination": "/api/auth?action=:action" },
     { "source": "/api/catalog/:action", "destination": "/api/catalog?action=:action" },
@@ -37,7 +38,7 @@
       ]
     },
     {
-      "source": "/(api/auth.*|api/admin.*|api/getkey.*|api/logs.*|version\\.json)",
+      "source": "/(api/auth.*|api/admin.*|api/getkey.*|api/logs.*|version\\.json|lte_version\\.json)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" }
       ]
